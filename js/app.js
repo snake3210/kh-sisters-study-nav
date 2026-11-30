@@ -44,6 +44,18 @@
     "段考時間內計算速度需加強"
   ];
 
+  var ARCADE_STEP_TITLES = {
+    video: "🎬 ① 觀念動畫島",
+    practice: "✍️ ② 互動練功坊",
+    exam: "🔥 ③ 段考魔王戰",
+    review: "🔖 ④ 錯題秘笈本"
+  };
+
+  var CONFETTI_COLORS = [
+    "#ff477e", "#7c3aed", "#ffbe0b", "#00bbf9",
+    "#84cc16", "#ff7b00", "#ec4899", "#10b981"
+  ];
+
   // 介面檢視狀態
   var uiState = {
     activeTab: "explore",
@@ -217,6 +229,91 @@
     }, 3200);
   }
 
+  /**
+   * 打卡完成時噴發繽紛五彩紙花與星星粒子慶祝特效（約 1.75 秒自動清除）
+   */
+  function launchConfettiBurst(originX, originY) {
+    var layer = document.getElementById("confetti-layer");
+    if (!layer) return;
+
+    var startX = typeof originX === "number" ? originX : window.innerWidth * 0.5;
+    var startY = typeof originY === "number" ? originY : window.innerHeight * 0.38;
+    var symbols = ["★", "✦", "●", "■", "▲", "❤"];
+    var count = 46;
+
+    for (var i = 0; i < count; i++) {
+      (function (idx) {
+        var piece = document.createElement("span");
+        piece.className = "confetti-piece";
+        var color = CONFETTI_COLORS[idx % CONFETTI_COLORS.length];
+        var isShapeSymbol = idx % 3 === 0;
+
+        if (isShapeSymbol) {
+          piece.textContent = symbols[idx % symbols.length];
+          piece.style.color = color;
+          piece.style.fontSize = (14 + (idx % 10)) + "px";
+          piece.style.textShadow = "0 1px 2px rgba(0,0,0,0.22)";
+        } else {
+          var w = 8 + (idx % 7);
+          var h = 6 + ((idx * 3) % 8);
+          piece.style.width = w + "px";
+          piece.style.height = h + "px";
+          piece.style.backgroundColor = color;
+          piece.style.borderRadius = idx % 2 === 0 ? "3px" : "999px";
+          piece.style.border = "1.5px solid #18143b";
+        }
+
+        piece.style.left = startX + "px";
+        piece.style.top = startY + "px";
+        layer.appendChild(piece);
+
+        var angle = (Math.PI * 2 * idx) / count + (Math.random() * 0.45 - 0.22);
+        var velocity = 90 + Math.random() * 210;
+        var dx = Math.cos(angle) * velocity;
+        var dyUp = Math.sin(angle) * velocity - (75 + Math.random() * 95);
+        var dyEnd = dyUp + 240 + Math.random() * 160;
+        var rot = (Math.random() > 0.5 ? 1 : -1) * (280 + Math.random() * 420);
+        var duration = 1250 + Math.round(Math.random() * 500);
+
+        if (typeof piece.animate === "function") {
+          var anim = piece.animate(
+            [
+              { transform: "translate(-50%, -50%) scale(0.4) rotate(0deg)", opacity: 1 },
+              { transform: "translate(calc(-50% + " + (dx * 0.65).toFixed(1) + "px), calc(-50% + " + dyUp.toFixed(1) + "px)) scale(1.15) rotate(" + (rot * 0.5).toFixed(0) + "deg)", opacity: 1, offset: 0.42 },
+              { transform: "translate(calc(-50% + " + dx.toFixed(1) + "px), calc(-50% + " + dyEnd.toFixed(1) + "px)) scale(0.75) rotate(" + rot.toFixed(0) + "deg)", opacity: 0 }
+            ],
+            {
+              duration: duration,
+              easing: "cubic-bezier(0.2, 0.8, 0.3, 1)",
+              fill: "forwards"
+            }
+          );
+          anim.onfinish = function () {
+            if (piece.parentNode) piece.parentNode.removeChild(piece);
+          };
+        }
+
+        setTimeout(function () {
+          if (piece.parentNode) piece.parentNode.removeChild(piece);
+        }, duration + 120);
+      })(i);
+    }
+  }
+
+  function getArcadeRankInfo(completionRate, totalTasks) {
+    var rate = Number(completionRate) || 0;
+    if (totalTasks > 0 && rate >= 100) {
+      return { badge: "👑 LV.MAX 傳奇全制霸", nextHint: "本週關卡全數 CLEAR！太神啦！" };
+    }
+    if (rate >= 60) {
+      return { badge: "🔥 LV.3 段考破關王", nextHint: "再衝一下就能達成 100% 傳奇全制霸！" };
+    }
+    if (rate >= 25) {
+      return { badge: "⚡ LV.2 進擊挑戰者", nextHint: "突破 60% 即可晉升「🔥 段考破關王」！" };
+    }
+    return { badge: "🐣 LV.1 見習冒險家", nextHint: "打勾完成任務集氣，達 25% 晉升「⚡ 進擊挑戰者」！" };
+  }
+
   // =========================================================================
   // 主題色與頂部導覽渲染
   // =========================================================================
@@ -237,7 +334,7 @@
     var iconEl = document.getElementById("theme-toggle-icon");
     var labelEl = document.getElementById("theme-toggle-label");
     if (iconEl) iconEl.textContent = mode === "dark" ? "☀️" : "🌙";
-    if (labelEl) labelEl.textContent = mode === "dark" ? "淺色模式" : "深色模式";
+    if (labelEl) labelEl.textContent = mode === "dark" ? "炫彩淺色" : "夜光模式";
     try {
       localStorage.setItem(THEME_STORAGE_KEY, mode);
     } catch (e) {
@@ -400,7 +497,7 @@
       }).join("");
 
       return (
-        '<div class="edition-chip-card">' +
+        '<div class="edition-chip-card" data-subject="' + escapeHtml(subj.id) + '">' +
           '<span class="edition-chip-label">' +
             '<span aria-hidden="true">' + escapeHtml(subj.icon) + '</span>' +
             '<span>' + escapeHtml(subj.name) + '</span>' +
@@ -482,7 +579,7 @@
       var cnt = countsBySubj[s.id] || 0;
       var activeCls = uiState.filters.subject === s.id ? "active" : "";
       subjBtns.push(
-        '<button type="button" class="subject-pill ' + activeCls + '" data-filter-subject="' + escapeHtml(s.id) + '">' +
+        '<button type="button" class="subject-pill ' + activeCls + '" data-subject="' + escapeHtml(s.id) + '" data-filter-subject="' + escapeHtml(s.id) + '">' +
           escapeHtml(s.icon + " " + s.name) + " (" + cnt + ")" +
         '</button>'
       );
@@ -586,11 +683,10 @@
         '</div>';
     }
 
-    // 四步學習閉環渲染
-    var stepIcons = { video: "🎬", practice: "✍️", exam: "📝", review: "🔖" };
+    // 四步闖關攻略地圖渲染
     var loopSteps = Array.isArray(unit.learningLoop) ? unit.learningLoop : [];
     var loopCardsHtml = loopSteps.map(function (step) {
-      var sIcon = stepIcons[step.stepType] || "📌";
+      var arcadeTitle = ARCADE_STEP_TITLES[step.stepType] || ("📌 " + step.stepLabel);
       var platforms = Array.isArray(step.platforms) ? step.platforms : [];
 
       var platformsHtml = platforms.map(function (p) {
@@ -602,7 +698,7 @@
         if (p.isLocalReview) {
           actionButtonsHtml =
             '<div class="platform-links-row">' +
-              '<button type="button" class="ext-link-btn ext-link-primary" data-open-weak-drawer="' + escapeHtml(unit.id) + '">🔖 標記待加強／寫錯題筆記</button>' +
+              '<button type="button" class="ext-link-btn ext-link-primary" data-open-weak-drawer="' + escapeHtml(unit.id) + '">🔖 標記待加強／寫秘笈筆記</button>' +
               '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(sUrl) + '" target="_blank" rel="noopener noreferrer">🔍 直搜弱點重練</a>' +
             '</div>';
         } else {
@@ -626,13 +722,13 @@
       }).join("");
 
       return (
-        '<div class="loop-step-card">' +
+        '<div class="loop-step-card" data-step-type="' + escapeHtml(step.stepType) + '">' +
           '<div>' +
             '<div class="loop-step-head">' +
-              '<span class="loop-step-badge">' + sIcon + " " + escapeHtml(step.stepLabel) + '</span>' +
+              '<span class="loop-step-badge">' + escapeHtml(arcadeTitle) + '</span>' +
               '<span class="loop-step-time">⏱️ 約 ' + escapeHtml(step.estimatedMinutes) + ' 分</span>' +
             '</div>' +
-            '<p style="margin:0.3rem 0 0.45rem;font-size:0.8rem;color:var(--text-secondary);">' + escapeHtml(cleanTemplateResidue(step.summary)) + '</p>' +
+            '<p style="margin:0.35rem 0 0.45rem;font-size:0.82rem;color:var(--text-secondary);">' + escapeHtml(cleanTemplateResidue(step.summary)) + '</p>' +
             platformsHtml +
           '</div>' +
         '</div>'
@@ -654,10 +750,10 @@
           '<strong style="font-size:0.86rem;">📅 排入本週練習計畫：</strong>' +
           '<select class="form-select-sm" id="add-day-' + escapeHtml(unit.id) + '" aria-label="選擇星期">' + dayOptionsHtml + '</select>' +
           '<select class="form-select-sm" id="add-step-' + escapeHtml(unit.id) + '" aria-label="選擇練習步驟">' +
-            '<option value="video">🎬 步驟1：觀念短片</option>' +
-            '<option value="practice" selected>✍️ 步驟2：互動練習</option>' +
-            '<option value="exam">📝 步驟3：段考題庫實戰</option>' +
-            '<option value="review">🔖 步驟4：錯題複習</option>' +
+            '<option value="video">🎬 ① 觀念動畫島</option>' +
+            '<option value="practice" selected>✍️ ② 互動練功坊</option>' +
+            '<option value="exam">🔥 ③ 段考魔王戰</option>' +
+            '<option value="review">🔖 ④ 錯題秘笈本</option>' +
           '</select>' +
           '<button type="button" class="btn-primary" data-confirm-add-plan="' + escapeHtml(unit.id) + '">✅ 確認加入課表</button>' +
           '<button type="button" class="btn-secondary" data-toggle-add-drawer="' + escapeHtml(unit.id) + '">取消</button>' +
@@ -686,7 +782,7 @@
     ) : "";
 
     return (
-      '<article class="unit-card ' + (unit.isBookmarkedWeak ? "is-weak-marked" : "") + '" data-unit-card="' + escapeHtml(unit.id) + '">' +
+      '<article class="unit-card ' + (unit.isBookmarkedWeak ? "is-weak-marked" : "") + '" data-subject="' + escapeHtml(unit.subject) + '" data-unit-card="' + escapeHtml(unit.id) + '">' +
         '<div class="unit-meta-row">' +
           '<div class="unit-badges-left">' +
             '<span class="badge badge-subject">' + escapeHtml(unit.subjectIcon + " " + subjLabel) + '</span>' +
@@ -725,7 +821,7 @@
 
         '<div class="learning-loop-section">' +
           '<div class="loop-section-header">' +
-            '<span class="loop-section-title">🔄 四步學習閉環（觀念短片 ➔ 互動練習 ➔ 段考實戰 ➔ 錯題閉環）</span>' +
+            '<span class="loop-section-title">🎮 四步闖關攻略地圖（① 觀念動畫島 ➔ ② 互動練功坊 ➔ ③ 段考魔王戰 ➔ ④ 錯題秘笈本）</span>' +
           '</div>' +
           '<div class="loop-steps-grid">' + loopCardsHtml + '</div>' +
         '</div>' +
@@ -828,9 +924,10 @@
     var offset = circumference - (stats.completionRate / 100) * circumference;
 
     var defaultGreeting = profile.stage === "es"
-      ? "🌟 每天完成 1～2 個小任務並打勾，輕鬆累積超強實力迎接期末考！"
-      : "🎯 穩定推進每日進度，先看觀念再刷題，段考複習從容不迫！";
+      ? "🌟 每天破關 1～2 個小任務打勾撒花，輕鬆累積超強實力迎接期末考！"
+      : "🎯 穩定推進每日闖關進度，先看觀念再刷題，段考複習全制霸！";
     var encouragementText = uiState.lastEncouragement || defaultGreeting;
+    var rankInfo = getArcadeRankInfo(stats.completionRate, stats.totalTasks);
 
     heroEl.innerHTML =
       '<div class="plan-hero-card">' +
@@ -842,16 +939,22 @@
           '<span class="progress-ring-text">' + stats.completionRate + '%</span>' +
         '</div>' +
         '<div class="plan-stats-info">' +
-          '<h2>' + escapeHtml(profile.avatar + " " + profile.nickname + " 的本週練習打卡表") + '</h2>' +
-          '<p class="plan-encouragement">' + escapeHtml(encouragementText) + '</p>' +
+          '<div class="plan-title-row">' +
+            '<h2>' + escapeHtml(profile.avatar + " " + profile.nickname + " 的本週闖關打卡表") + '</h2>' +
+            '<span class="rank-sticker-badge">' + escapeHtml(rankInfo.badge) + '</span>' +
+          '</div>' +
+          '<div class="exp-bar-track" aria-hidden="true">' +
+            '<div class="exp-bar-fill" style="width:' + Math.min(100, Math.max(0, stats.completionRate)) + '%;"></div>' +
+          '</div>' +
+          '<p class="plan-encouragement">' + escapeHtml(encouragementText + "（" + rankInfo.nextHint + "）") + '</p>' +
           '<div class="plan-stat-pills">' +
-            '<span class="stat-pill">✅ 已完成任務：' + stats.completedTasks + ' / ' + stats.totalTasks + ' 項</span>' +
-            '<span class="stat-pill">⏱️ 學習時數：' + stats.completedMinutes + ' / ' + stats.totalMinutes + ' 分鐘</span>' +
-            '<span class="stat-pill">🔖 錯題本待加強：' + weakUnits.length + ' 單元</span>' +
+            '<span class="stat-pill">✅ 破關任務：' + stats.completedTasks + ' / ' + stats.totalTasks + ' 關</span>' +
+            '<span class="stat-pill">⏱️ 累積時數：' + stats.completedMinutes + ' / ' + stats.totalMinutes + ' 分鐘</span>' +
+            '<span class="stat-pill">⚡ 錯題秘笈：' + weakUnits.length + ' 單元</span>' +
           '</div>' +
         '</div>' +
         '<div>' +
-          '<button type="button" class="btn-outline-brand" data-action="scroll-to-today">📍 跳至今日任務</button>' +
+          '<button type="button" class="btn-outline-brand" data-action="scroll-to-today">📍 跳至今日關卡</button>' +
         '</div>' +
       '</div>';
 
@@ -937,7 +1040,7 @@
             var navText = cleanTemplateResidue(task.navigationGuide);
 
             return (
-              '<div class="plan-task-item ' + (task.done ? "task-done" : "") + '">' +
+              '<div class="plan-task-item ' + (task.done ? "task-done" : "") + '" data-subject="' + escapeHtml(task.subject) + '">' +
                 '<button type="button" class="task-checkbox-btn" data-toggle-task="' + escapeHtml(task.id) + '" aria-label="標記完成：' + escapeHtml(task.unitTitle) + '" aria-pressed="' + (task.done ? "true" : "false") + '">' +
                   '✓' +
                 '</button>' +
@@ -947,6 +1050,7 @@
                     '<span class="badge badge-exam">' + sIcon + " " + escapeHtml(task.stepLabel || "練習") + '</span>' +
                     (task.isWeakPriority ? '<span class="badge badge-tier2">🔖 弱點優先</span>' : '') +
                     '<span class="badge badge-time">⏱️ ' + escapeHtml(task.minutes) + '分</span>' +
+                    (task.done ? '<span class="clear-stamp-badge">✨ CLEAR!</span>' : '') +
                   '</div>' +
                   '<h4 class="task-title">' + escapeHtml(cleanTemplateResidue(task.unitTitle)) + '</h4>' +
                   (navText ? '<p style="margin:0 0 0.45rem;font-size:0.77rem;color:var(--text-secondary);">' + escapeHtml(navText) + '</p>' : '') +
@@ -1040,7 +1144,7 @@
           var practiceStep = loop[1] && loop[1].platforms && loop[1].platforms[0] ? loop[1].platforms[0] : null;
 
           return (
-            '<article class="weak-item-card">' +
+            '<article class="weak-item-card" data-subject="' + escapeHtml(u.subject) + '">' +
               '<div class="unit-badges-left">' +
                 '<span class="badge badge-subject">' + escapeHtml(u.subjectIcon + " " + u.subjectName) + '</span>' +
                 '<span class="badge badge-exam">' + escapeHtml(u.gradeLabel + getSemesterShortLabel(u.semester) + "・" + u.examPeriodShortName) + '</span>' +
@@ -1154,7 +1258,7 @@
       }).join("");
 
       return (
-        '<div class="edition-setting-row">' +
+        '<div class="edition-setting-row" data-subject="' + escapeHtml(subj.id) + '">' +
           '<div>' +
             '<strong style="font-size:0.95rem;">' + escapeHtml(subj.icon + " " + subj.name) + '</strong>' +
             (subj.subNote ? '<span style="display:block;font-size:0.78rem;color:var(--text-muted);">' + escapeHtml(subj.subNote) + '</span>' : '') +
@@ -1560,9 +1664,12 @@
         return;
       }
 
-      // 16. 分頁②：本週練習計畫打卡勾選
+      // 16. 分頁②：本週練習計畫打卡勾選（完成時噴發五彩撒花特效！）
       var checkTaskBtn = target.closest("[data-toggle-task]");
       if (checkTaskBtn) {
+        var btnRect = checkTaskBtn.getBoundingClientRect ? checkTaskBtn.getBoundingClientRect() : null;
+        var originX = btnRect ? (btnRect.left + btnRect.width / 2) : window.innerWidth * 0.5;
+        var originY = btnRect ? (btnRect.top + btnRect.height / 2) : window.innerHeight * 0.4;
         var taskId = checkTaskBtn.getAttribute("data-toggle-task");
         var pActive = window.StudyPlanner.getActiveProfile();
         var doneRes = window.StudyPlanner.toggleTaskDone(pActive.id, taskId);
@@ -1570,8 +1677,11 @@
           uiState.lastEncouragement = doneRes.encouragement || "";
           renderNavBadges();
           renderWeeklyPlanPanel();
-          if (doneRes.done && doneRes.encouragement) {
-            showToast(doneRes.encouragement);
+          if (doneRes.done) {
+            launchConfettiBurst(originX, originY);
+            if (doneRes.encouragement) {
+              showToast("🎉 " + doneRes.encouragement);
+            }
           }
         }
         return;

@@ -3,23 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="專為台灣國中小學生與家長打造的 108 課綱依進度與教科書出版社版本（康軒、翰林、南一等）免費學習資源導航、四步學習閉環與每週打卡系統。內建高雄市立左營國中與勝利國小雙人預設。" />
-  <title>國中小依進度＆版本學習導航｜左營國中 ✕ 勝利國小雙學制伴學系統</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234338ca'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E🧭%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="專為台灣國中小學生與家長打造的 108 課綱依進度與教科書出版社版本（康軒、翰林、南一等）免費學習資源導航、四步闖關地圖與每週打卡系統。內建高雄市立左營國中與勝利國小雙人預設。" />
+  <title>國中小依進度＆版本學習導航 🎮｜左營國中 ✕ 勝利國小多巴胺闖關伴學站</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='18' fill='%237c3aed' stroke='%231e1b4b' stroke-width='4'/%3E%3Ccircle cx='50' cy='14' r='6' fill='%23ffbe0b'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='34'%3E🎮%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body data-profile-theme="jh" data-color-mode="light">
+  <!-- 多巴胺炫彩背景光暈球與星芒波點裝飾層（純視覺不阻擋點擊、不產生橫向捲軸） -->
+  <div class="arcade-bg-decor" aria-hidden="true">
+    <span class="bg-orb orb-1"></span>
+    <span class="bg-orb orb-2"></span>
+    <span class="bg-orb orb-3"></span>
+    <span class="bg-star star-1">✦</span>
+    <span class="bg-star star-2">★</span>
+    <span class="bg-star star-3">✦</span>
+  </div>
+
+  <!-- 打卡過關五彩撒花特效容器 -->
+  <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
   <!-- 頂部全域導覽與雙身分秒切膠囊列 -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-block">
-        <div class="brand-logo" aria-hidden="true">🧭</div>
+        <div class="brand-logo" aria-hidden="true">🎮</div>
         <div class="brand-titles">
-          <h1 class="brand-title">國中小「依進度＆版本」學習導航</h1>
-          <p id="season-hint-text" class="brand-subtitle">108課綱雙學制智慧伴學｜精準對應康軒・翰林・南一與跨版替補推薦</p>
+          <div class="brand-title-row">
+            <h1 class="brand-title">國中小「依進度＆版本」學習闖關導航</h1>
+            <span class="arcade-pop-tag">108課綱 GO!</span>
+          </div>
+          <p id="season-hint-text" class="brand-subtitle">雙學制智慧伴學｜精準對應康軒・翰林・南一與跨版闖關攻略</p>
         </div>
       </div>
 
@@ -30,11 +46,11 @@
 
       <!-- 右側工具按鈕 -->
       <div class="header-actions">
-        <button type="button" id="btn-theme-toggle" class="icon-btn" title="切換淺色／深色護眼主題">
+        <button type="button" id="btn-theme-toggle" class="icon-btn" title="切換炫彩淺色／星際霓虹深色模式">
           <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
-          <span id="theme-toggle-label" class="icon-btn-text">深色模式</span>
+          <span id="theme-toggle-label" class="icon-btn-text">夜光模式</span>
         </button>
-        <button type="button" id="btn-open-backup" class="icon-btn" title="跨裝置匯出／匯入學習紀錄">
+        <button type="button" id="btn-open-backup" class="icon-btn icon-btn-accent" title="跨裝置匯出／匯入學習紀錄">
           <span aria-hidden="true">💾</span>
           <span class="icon-btn-text">跨裝置備份／匯入</span>
         </button>
@@ -46,22 +62,22 @@
   <nav class="main-nav" aria-label="主要功能分頁">
     <div class="main-nav-inner" role="tablist">
       <button type="button" class="nav-tab active" data-tab="explore" role="tab" aria-selected="true" aria-controls="panel-explore">
-        <span class="nav-tab-icon" aria-hidden="true">📍</span>
+        <span class="nav-tab-icon" aria-hidden="true">🗺️</span>
         <span>依進度找資源</span>
         <span id="nav-badge-units" class="nav-badge">0</span>
       </button>
       <button type="button" class="nav-tab" data-tab="plan" role="tab" aria-selected="false" aria-controls="panel-plan">
-        <span class="nav-tab-icon" aria-hidden="true">📅</span>
+        <span class="nav-tab-icon" aria-hidden="true">🏆</span>
         <span>本週練習計畫</span>
         <span id="nav-badge-plan" class="nav-badge">0/0</span>
       </button>
       <button type="button" class="nav-tab" data-tab="weak" role="tab" aria-selected="false" aria-controls="panel-weak">
-        <span class="nav-tab-icon" aria-hidden="true">🔖</span>
+        <span class="nav-tab-icon" aria-hidden="true">⚡</span>
         <span>錯題與待加強本</span>
         <span id="nav-badge-weak" class="nav-badge">0</span>
       </button>
       <button type="button" class="nav-tab" data-tab="settings" role="tab" aria-selected="false" aria-controls="panel-settings">
-        <span class="nav-tab-icon" aria-hidden="true">⚙️</span>
+        <span class="nav-tab-icon" aria-hidden="true">🎨</span>
         <span>學校＆版本設定</span>
       </button>
     </div>
