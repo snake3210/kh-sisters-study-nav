@@ -664,6 +664,80 @@
   }
 
   /**
+   * 2b. 依學生設定（手動鎖定 / 自訂段考日期自動換段 / 台灣行事曆）解析有效段考階段與倒數資訊
+   */
+  function resolveProfileExamPeriod(profileOrId, dateObj) {
+    var profile = resolveProfile(profileOrId);
+    var planner = getStudyPlanner();
+    if (planner && typeof planner.getEffectiveExamPeriod === "function") {
+      try {
+        var resolved = planner.getEffectiveExamPeriod(profile, dateObj);
+        if (resolved && resolved.examPeriod) {
+          return resolved;
+        }
+      } catch (e) {
+        // 退回行事曆自動偵測
+      }
+    }
+
+    var stage = (profile && profile.stage === "es") ? "es" : "jh";
+    var cal = detectCurrentExamPeriod(stage, dateObj);
+    var shortName = stage === "es"
+      ? (cal.examPeriod === "exam1" ? "期中" : "期末")
+      : (cal.examPeriod === "exam1" ? "一段" : (cal.examPeriod === "exam3" ? "三段" : "二段"));
+
+    return {
+      examPeriod: cal.examPeriod,
+      periodLabel: cal.periodLabel,
+      shortName: shortName,
+      mode: "auto_calendar",
+      modeLabel: "🤖 依行事曆自動偵測",
+      targetDate: null,
+      daysUntilExam: null,
+      countdownText: "",
+      badgeText: cal.badgeText,
+      academicYear: cal.academicYear,
+      semester: cal.semester,
+      semesterLabel: cal.semesterLabel,
+      dateLabel: cal.dateLabel,
+      isCustomDateUsed: false,
+      isCustomScopeActive: false
+    };
+  }
+
+  function getEffectiveScopeForProfile(profile, examPeriod) {
+    var planner = getStudyPlanner();
+    if (planner && typeof planner.getEffectiveUnitIds === "function") {
+      var unitIds = planner.getEffectiveUnitIds(profile, examPeriod);
+      var isCustom = (typeof planner.isCustomExamScope === "function")
+        ? planner.isCustomExamScope(profile, examPeriod)
+        : false;
+      return {
+        unitIds: Array.isArray(unitIds) ? unitIds : [],
+        isCustomScope: Boolean(isCustom)
+      };
+    }
+
+    // 無 StudyPlanner 時退回從 CURRICULUM_DATA 查詢
+    var cd = getCurriculumData();
+    var allUnits = (cd && Array.isArray(cd.units)) ? cd.units : [];
+    var ids = [];
+    for (var i = 0; i < allUnits.length; i++) {
+      var u = allUnits[i];
+      if (!u) continue;
+      if (u.stage !== profile.stage) continue;
+      if (Number(u.grade) !== Number(profile.grade)) continue;
+      if (Number(u.semester) !== Number(profile.semester)) continue;
+      if (examPeriod && examPeriod !== "all" && u.examPeriod !== examPeriod) continue;
+      ids.push(u.id);
+    }
+    return {
+      unitIds: ids,
+      isCustomScope: false
+    };
+  }
+
+  /**
    * 3. 查詢指定單元之免登入速讀重點卡（合併 EXAM_BANK_JH / EXAM_BANK_ES / EXAM_BANK_CUSTOM）
    */
   function getStudyNote(unitId) {
@@ -697,17 +771,45 @@
 
   /**
    * 4. 合併取得全題庫並依條件篩選
-   *    filters = { stage, grade, semester, examPeriod, subject, unitId, wrongOnly, profileId, includeMastered }
+   *    filters = { stage, grade, semester, examPeriod, subject, unitId, unitIds, useCustomScope, wrongOnly, profileId, profile, includeMastered }
    */
   function getAllQuestions(filters) {
     ensureInitialized();
     var f = (filters && typeof filters === "object") ? filters : {};
     var all = getMergedRawQuestions();
 
-    var profileId = f.profileId ? resolveProfileId(f.profileId) : null;
+    var profileId = f.profileId
+      ? resolveProfileId(f.profileId)
+      : (f.profile && f.profile.id ? f.profile.id : null);
     var statsMap = (profileId && state.questionStats && state.questionStats[profileId])
       ? state.questionStats[profileId]
       : {};
+
+    // 支援明確傳入 unitIds 陣列，或透過 useCustomScope: true 連動 StudyPlanner 自訂段考範圍
+    var explicitUnitIdSet = null;
+    var skipExamPeriodCheck = false;
+
+    if (Array.isArray(f.unitIds)) {
+      explicitUnitIdSet = {};
+      for (var ui = 0; ui < f.unitIds.length; ui++) {
+        if (typeof f.unitIds[ui] === "string" && f.unitIds[ui].trim()) {
+          explicitUnitIdSet[f.unitIds[ui].trim()] = true;
+        }
+      }
+      skipExamPeriodCheck = true;
+    } else if (f.useCustomScope && f.examPeriod && f.examPeriod !== "all") {
+      var scopeProfile = f.profile
+        ? resolveProfile(f.profile)
+        : (profileId ? resolveProfile(profileId) : resolveProfile(null));
+      var scopeInfo = getEffectiveScopeForProfile(scopeProfile, f.examPeriod);
+      if (scopeInfo.isCustomScope) {
+        explicitUnitIdSet = {};
+        for (var si = 0; si < scopeInfo.unitIds.length; si++) {
+          explicitUnitIdSet[scopeInfo.unitIds[si]] = true;
+        }
+        skipExamPeriodCheck = true;
+      }
+    }
 
     var filtered = [];
     for (var i = 0; i < all.length; i++) {
@@ -715,9 +817,10 @@
       if (f.stage && f.stage !== "all" && q.stage !== f.stage) continue;
       if (f.grade !== undefined && f.grade !== null && f.grade !== "all" && Number(q.grade) !== Number(f.grade)) continue;
       if (f.semester !== undefined && f.semester !== null && f.semester !== "all" && Number(q.semester) !== Number(f.semester)) continue;
-      if (f.examPeriod && f.examPeriod !== "all" && q.examPeriod !== f.examPeriod) continue;
+      if (!skipExamPeriodCheck && f.examPeriod && f.examPeriod !== "all" && q.examPeriod !== f.examPeriod) continue;
       if (f.subject && f.subject !== "all" && q.subject !== f.subject) continue;
       if (f.unitId && f.unitId !== "all" && q.unitId !== f.unitId) continue;
+      if (explicitUnitIdSet !== null && !explicitUnitIdSet[q.unitId]) continue;
 
       if (f.wrongOnly) {
         var st = statsMap[q.id];
@@ -735,26 +838,55 @@
   }
 
   /**
-   * 5. 取得目前階段（grade / semester / currentExamPeriod）各科與整體題庫統計摘要
+   * 5. 取得目前階段（grade / semester / effectiveExamPeriod 或 overrideExamPeriod）各科與整體題庫統計摘要
    */
-  function getStageSummary(profileOrId) {
+  function getStageSummary(profileOrId, overrideExamPeriod) {
     ensureInitialized();
     var profile = resolveProfile(profileOrId);
     var profileId = profile.id;
-    var examPeriod = profile.currentExamPeriod || detectCurrentExamPeriod(profile.stage).examPeriod;
+    var examInfo = resolveProfileExamPeriod(profile);
+    var examPeriod = (overrideExamPeriod && overrideExamPeriod !== "all")
+      ? overrideExamPeriod
+      : examInfo.examPeriod;
+
+    var scopeInfo = getEffectiveScopeForProfile(profile, examPeriod);
+    var effectiveUnitIds = scopeInfo.unitIds;
+    var isCustomScope = scopeInfo.isCustomScope;
+
+    // 若傳入 overrideExamPeriod 與目前推算不同，同步更新 examInfo 的階段標籤與客製化標記
+    if (overrideExamPeriod && overrideExamPeriod !== "all" && overrideExamPeriod !== examInfo.examPeriod) {
+      examInfo = deepClone(examInfo);
+      examInfo.examPeriod = examPeriod;
+      examInfo.periodLabel = (PERIOD_LABELS[profile.stage] && PERIOD_LABELS[profile.stage][examPeriod])
+        ? PERIOD_LABELS[profile.stage][examPeriod]
+        : examPeriod;
+      examInfo.shortName = profile.stage === "es"
+        ? (examPeriod === "exam1" ? "期中" : "期末")
+        : (examPeriod === "exam1" ? "一段" : (examPeriod === "exam3" ? "三段" : "二段"));
+      examInfo.isCustomScopeActive = isCustomScope;
+    } else {
+      examInfo = deepClone(examInfo);
+      examInfo.isCustomScopeActive = isCustomScope;
+    }
 
     var stageQuestions = getAllQuestions({
       stage: profile.stage,
       grade: profile.grade,
       semester: profile.semester,
       examPeriod: examPeriod,
-      profileId: profileId
+      profileId: profileId,
+      profile: profile,
+      useCustomScope: true
     });
 
     var statsMap = (state.questionStats && state.questionStats[profileId]) ? state.questionStats[profileId] : {};
     var subjectsMeta = getSubjectsMetaForProfile(profile);
 
-    // 查核本階段各科是否擁有免登入速讀卡（從課綱單元與題庫單元雙向確認）
+    // 查核本階段有效單元之各科是否擁有免登入速讀卡（完整支援自訂跨段範圍）
+    var effectiveIdSet = {};
+    for (var ei = 0; ei < effectiveUnitIds.length; ei++) {
+      effectiveIdSet[effectiveUnitIds[ei]] = true;
+    }
     var subjectHasNotes = {};
     var cd = getCurriculumData();
     if (cd && Array.isArray(cd.units)) {
@@ -765,7 +897,7 @@
           unit.stage === profile.stage &&
           Number(unit.grade) === Number(profile.grade) &&
           Number(unit.semester) === Number(profile.semester) &&
-          unit.examPeriod === examPeriod
+          (isCustomScope ? Boolean(effectiveIdSet[unit.id]) : (unit.examPeriod === examPeriod))
         ) {
           if (getStudyNote(unit.id)) {
             subjectHasNotes[unit.subject] = true;
@@ -872,6 +1004,10 @@
       grade: profile.grade,
       semester: profile.semester,
       examPeriod: examPeriod,
+      examInfo: examInfo,
+      isCustomScope: isCustomScope,
+      effectiveUnitCount: effectiveUnitIds.length,
+      effectiveUnitIds: deepClone(effectiveUnitIds),
       totalQuestions: totalQuestions,
       attemptedQuestions: attemptedQuestions,
       masteredQuestions: masteredQuestions,
@@ -898,7 +1034,8 @@
       else mode = "full_exam";
     }
 
-    var examPeriod = cfg.examPeriod || profile.currentExamPeriod || detectCurrentExamPeriod(profile.stage).examPeriod;
+    var resolvedExamInfo = resolveProfileExamPeriod(profile);
+    var examPeriod = cfg.examPeriod || resolvedExamInfo.examPeriod || profile.currentExamPeriod || detectCurrentExamPeriod(profile.stage).examPeriod;
     var shuffle = cfg.shuffle !== false;
     var instantFeedback = cfg.instantFeedback !== undefined
       ? Boolean(cfg.instantFeedback)
@@ -946,7 +1083,9 @@
         semester: profile.semester,
         examPeriod: examPeriod,
         subject: cfg.subject,
-        profileId: resolvedId
+        profileId: resolvedId,
+        profile: profile,
+        useCustomScope: true
       });
     } else {
       // full_exam
@@ -955,7 +1094,9 @@
         grade: profile.grade,
         semester: profile.semester,
         examPeriod: examPeriod,
-        profileId: resolvedId
+        profileId: resolvedId,
+        profile: profile,
+        useCustomScope: true
       });
     }
 
@@ -1790,6 +1931,7 @@
     STORAGE_KEY: STORAGE_KEY,
     init: init,
     detectCurrentExamPeriod: detectCurrentExamPeriod,
+    resolveProfileExamPeriod: resolveProfileExamPeriod,
     getStudyNote: getStudyNote,
     getAllQuestions: getAllQuestions,
     getStageSummary: getStageSummary,

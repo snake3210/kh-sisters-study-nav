@@ -1,9 +1,9 @@
 /**
- * 國中一年級上學期・第二次段考（exam2）免登入速讀重點卡與段考題庫
+ * 國中一年級上學期・第二、三次段考（exam2 / exam3）免登入速讀重點卡與段考題庫
  * 適用基準：高雄市立左營國中（108課綱｜國文翰林、英語翰林、數學南一、自然生物南一、社會康軒）
  * 掛載全域物件：window.EXAM_BANK_JH
  *
- * 涵蓋 11 個 exam2 核心單元（嚴格對應 data/curriculum.js 單元 ID）與 60 題經逐題驗算之段考級選擇題。
+ * 涵蓋 11 個 exam2 單元＋10 個 exam3 單元（共 21 單元，嚴格對應 data/curriculum.js）與 120 題經逐題驗算之段考級選擇題。
  */
 (function (global) {
   "use strict";
@@ -14,7 +14,8 @@
       grade: 7,
       semester: 1,
       examPeriod: "exam2",
-      schoolRef: "高雄市立左營國中（國一上第二次段考）",
+      examPeriods: ["exam2", "exam3"],
+      schoolRef: "高雄市立左營國中（國一上第二、三次段考）",
       updatedAt: "2026-12-01",
       sources: [
         {
@@ -426,6 +427,353 @@
           {
             title: "全國法規資料庫：《性別平等教育法》全文（免登入查閱）",
             url: "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=H0080067",
+            type: "note",
+            noLogin: true
+          }
+        ]
+      },
+
+      // ---------- 國一上 第三次段考（exam3）10 單元免登入速讀重點卡 ----------
+      "jh-7-1-chinese-u6": {
+        unitId: "jh-7-1-chinese-u6",
+        summary: "讀懂沈復〈兒時記趣〉以小見大的「物外之趣」與《世說新語》名士風采，精準掌握文言虛詞「之、其、以、為」。",
+        keyPoints: [
+          "〈兒時記趣〉選自清代沈復自傳體散文《浮生六記》，全文以「明察秋毫」的細膩觀察與豐富童心想像，串起「觀蚊如鶴、神遊山林、鞭打蝦蟆」三件趣事。",
+          "寫作善用「譬喻」與「誇飾」修辭（如夏蚊成雷、群鶴舞空、龐然大物、拔山倒樹而來），展現將微小事物放大的「物外之趣」。",
+          "文言虛詞「之」字辨析：代詞（昂首觀之、驅之別院）、助詞「的」（物外之趣）、動詞「往、到」（送孟浩然之廣陵）。",
+          "《世說新語》由南朝宋劉義慶召集門客編纂，為「志人筆記小說」，記錄東漢末至東晉名士言行（如〈詠雪〉謝道韞以「柳絮因風起」喻雪勝過「撒鹽空中」）。"
+        ],
+        commonTraps: [
+          "「項為之強」的「強」讀 ㄐㄧㄤˋ，意指頸部「僵硬」（通僵），絕不可讀成 ㄑㄧㄤˊ（強壯）。",
+          "「鶴唳雲端」的「唳」讀 ㄌㄧˋ（鳥高鳴）；「凹者為壑」的「壑」讀 ㄏㄨㄛˋ（山谷）；「土礫」的「礫」讀 ㄌㄧˋ（小石塊）。",
+          "〈兒時記趣〉作者最後「鞭數十，驅之別院」其實反映童年純真好打抱不平的俠義心腸，並非殘忍嗜殺。"
+        ],
+        quickFormulas: [
+          "〈兒時記趣〉三趣口訣：一觀蚊如鶴 ➔ 二叢草神遊 ➔ 三蝦蟆逐蟲。",
+          "「之」字三義速判：動詞後面常作「代詞」（觀之、驅之）；名詞中間常作「的」（物外之趣）；地名前面常作「往、到」。"
+        ],
+        openResources: [
+          {
+            title: "YouTube 免登入速讀：國一上翰林〈兒時記趣〉＆《世說新語》考點解析",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E5%85%92%E6%99%82%E8%A8%98%E8%B6%A3+%E4%B8%96%E8%AA%AA%E6%96%B0%E8%AA%9E+%E7%BF%B0%E6%9E%97",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "教育部國語辭典簡編本（免登入查古文通假、詞性與字音）",
+            url: "https://dict.concised.moe.edu.tw/",
+            type: "note",
+            noLogin: true
+          }
+        ]
+      },
+
+      "jh-7-1-chinese-u7": {
+        unitId: "jh-7-1-chinese-u7",
+        summary: "精準區分頓號、分號、破折號與夾注號，牢記書信提稱語、啟封詞與家／舍／令稱謂禮節，並掌握非連續文本閱讀策略。",
+        keyPoints: [
+          "標點功能分工：頓號（、）隔開並列短詞語；分號（；）隔開內部已有逗號的並列分句；破折號（──）表語意轉折、聲音延續或補充說明；夾注號（（））用於行文補充註釋。",
+          "引號層次：單層引用用「」，引號中再套引號用『』；書名用《》，篇名或文章名用〈〉。",
+          "書信提稱語依對象區分：父母用「膝下」、師長用「函丈／道鑒」、平輩用「大鑒／台鑒／惠鑒」、晚輩用「如晤／知之」。",
+          "親屬謙敬稱謂：謙稱自家長輩用「家」（家父、家母）、自家晚輩用「舍」（舍弟、舍妹）；尊稱他人親屬用「令」（令尊、令堂、令兄、令嬡）。"
+        ],
+        commonTraps: [
+          "信封中路啟封詞「絕對不可寫『敬啟』」！因為啟封詞是請收信人開啟，寫「敬啟」等於命令對方恭敬拆信，大不敬；應改寫平輩「大啟／台啟」、長輩「鈞啟／安啟」、師長「道啟」。",
+          "「家」只用於稱呼比自己輩分高或年長的家人（如家父、家兄），稱自己弟妹必須用「舍」（舍弟、舍妹），不可說「家妹」。",
+          "閱讀圖表或公告素養題（非連續文本）時，務必留意「例外條件、休館日、人數或時間上限」等細節字眼。"
+        ],
+        quickFormulas: [
+          "稱謂三字訣：己長「家」、己幼「舍」、他人親屬全用「令」。",
+          "啟封詞防雷：收信人忌寫「敬啟」（改用安啟／鈞啟／道啟／大啟）；寄信人緘封才可用「謹緘／敬緘」。"
+        ],
+        openResources: [
+          {
+            title: "YouTube 免登入速讀：國一上國文 標點符號・書信應用文稱謂總整理",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E5%9C%8B%E6%96%87+%E6%A8%99%E9%BB%9E%E7%AC%A6%E8%99%9F+%E6%9B%B8%E4%BF%A1+%E7%A8%B1%E8%AC%82%E8%AA%9E",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "教育部重訂標點符號手冊修訂版（免登入官方標準用法）",
+            url: "https://language.moe.gov.tw/001/upload/files/site_content/m0001/hau/h2.htm",
+            type: "note",
+            noLogin: true
+          }
+        ]
+      },
+
+      "jh-7-1-english-u4": {
+        unitId: "jh-7-1-english-u4",
+        summary: "整合現在進行式 Wh- 問答、There is/are 搭配 some/any 與 How many 數量問句，從容應對三段對話與情境閱讀題。",
+        keyPoints: [
+          "There is / There are 搭配數量詞：肯定句常用 some（There are some elephants.）；否定句與一般疑問句改用 any（Are there any koalas? / There isn't any water.）。",
+          "詢問可數名詞數量用「How many + 複數名詞 + are there (+ 地點)?」，簡答可用「There is one. / There are six.」。",
+          "現在進行式 Wh- 問句：What + am/is/are + 主詞 + doing?（詢問正在做什麼）；Where + am/is/are + 主詞 + going?（詢問正要去哪裡，回答用 go to + 地點）。",
+          "分辨「某地有…」用 There is/are（後接地點）與「某人／某處擁有…」用 have/has（主詞是人或具體場所，如 The park has many trees.）。"
+        ],
+        commonTraps: [
+          "肯定簡答不可縮寫！「Is there a monkey?」的肯定簡答必須寫「Yes, there is.」，不可縮寫成「Yes, there's.」。",
+          "不可數名詞（如 water, juice, homework, money）搭配 There is，且不可加 a/an 或複數 s（如 There isn't any water.）。",
+          "複合主詞如「The lion and the bear」為複數，現在進行式必須搭配「are + V-ing」，切勿只看後面的單數名詞而誤用 is。"
+        ],
+        quickFormulas: [
+          "some / any 秒判：肯定句用 some；否定句、疑問句換 any！",
+          "How many 公式：How many ＋ 複數名詞 ＋ are there ...?"
+        ],
+        openResources: [
+          {
+            title: "YouTube 免登入文法課：國一上翰林 Unit 5–6 現在進行式・There is/are・some/any",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E8%8B%B1%E6%96%87+There+is+are+some+any+%E7%8F%BE%E5%9C%A8%E9%80%B2%E8%A1%8C%E5%BC%8F+%E7%BF%B0%E6%9E%97",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "劍橋英漢辭典（免登入查詢動物、環境單字與可數／不可數標示）",
+            url: "https://dictionary.cambridge.org/zht/",
+            type: "note",
+            noLogin: true
+          }
+        ]
+      },
+
+      "jh-7-1-math-u3": {
+        unitId: "jh-7-1-math-u3",
+        summary: "打通國中代數地基：牢記「化簡一次式要通分不消分母」與「解方程式兩邊同乘最小公倍數去分母」的本質差異。",
+        keyPoints: [
+          "以符號代表數：數字寫在文字符號前並省略乘號（如 3x）；括號整體打折或倍數須加上括號（如 0.8(3x + 25)）。",
+          "一元一次式化簡：去括號時若括號前有負號，括號內每一項皆須變號；接著合併同類項（x 項併 x 項、常數項併常數項）。",
+          "分數一次式化簡：因為沒有等號，只能「通分」保留分母，絕不可把分母消掉！",
+          "解一元一次方程式：利用等量公理與移項法則（移過等號正負互變、乘除互變）；含分母時等號「兩邊每一項」同乘分母最小公倍數去分母。",
+          "檢驗已知解：若 x = k 是方程式的解，將 x = k 代回原式等號兩邊必定相等，可用來反求未知係數 a。"
+        ],
+        commonTraps: [
+          "國一三段第一名大魔王陷阱：把「化簡 (2x-1)/3 - (x-4)/2」誤當成方程式同乘 6 把分母消掉！沒等號就不能消分母！",
+          "分數分子相減去括號忘記變號：-(x - 4) 展開為 -x + 4（減負變加正），常錯寫成 -x - 4。",
+          "方程式兩邊同乘最小公倍數去分母時，常忘記把等號右邊的常數項（如「= 1」）也一起乘上最小公倍數！"
+        ],
+        quickFormulas: [
+          "兩大鐵律：無等號（化簡）➔ 通分保分母；有等號（解方程式）➔ 每項同乘最小公倍數去分母。",
+          "解方程式四步：去分母 ➔ 去括號 ➔ 移項合併同類項 ➔ 係數化為 1（並代回驗算）。"
+        ],
+        openResources: [
+          {
+            title: "YouTube 免登入教學：國一上南一數學 一元一次式化簡與解方程式",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E6%95%B8%E5%AD%B8+%E4%B8%80%E5%85%83%E4%B8%80%E6%AC%A1%E6%96%B9%E7%A8%8B%E5%BC%8F+%E5%8C%96%E7%B0%A1+%E5%8D%97%E4%B8%80",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "Tcool 中小學題庫網（國一上數學三段歷屆段考卷參考）",
+            url: "https://www.tcool.cc/",
+            type: "note",
+            noLogin: true
+          }
+        ]
+      },
+
+      "jh-7-1-math-u3b": {
+        unitId: "jh-7-1-math-u3b",
+        summary: "熟練五大經典應用題列式模型（年齡、打折利潤、分組餘不足、行程相遇、分數剩餘量），解完務必驗算合理性。",
+        keyPoints: [
+          "年齡問題：經過 x 年，所有人的年齡皆同步增加 x 歲，且兩人的「年齡差」永遠不變。",
+          "商業打折利潤：定價＝成本×(1＋加成率)；售價＝定價×折扣；利潤＝售價－成本。",
+          "分組餘不足（帳篷／分糖果）：通常設「組數／帳篷數／人數」為 x，利用兩種分法總量相等列出方程式。",
+          "行程問題：距離＝速率×時間；相向而行相遇時「兩人所走距離之和＝總距離」；同向追趕時「快者距離－慢者距離＝原距」。",
+          "分數剩餘量問題：看清題目是「全部的幾分之幾」還是「剩下的幾分之幾」，逐段扣減並檢驗最終答案是否合乎題意（例如人數必為正整數）。"
+        ],
+        commonTraps: [
+          "「加四成再打 8 折」不是賺兩成！算法是 1.4 × 0.8 = 1.12（只賺 12%），別用 40% - 20% 亂減。",
+          "分帳篷題設帳篷數為 x 解出 x 後，若題目問「同學共有幾位」，務必把 x 代回 5x + 7 算出人數，不要直接選帳篷數！",
+          "連續偶數（或連續奇數）彼此相差 2，設中間數為 x 則三數為 x-2、x、x+2，相加得 3x 最快，解完記得看題目問最大還是最小。"
+        ],
+        quickFormulas: [
+          "打折公式：售價＝成本 × (1＋加成) × 折扣；利潤＝售價－成本。",
+          "行程公式：相向相遇 ➔ (速1＋速2) × 時間＝總距離。",
+          "連續三偶數速設：(x－2)、x、(x＋2)，三數和＝3x。"
+        ],
+        openResources: [
+          {
+            title: "YouTube 免登入教學：國一上南一數學 一元一次方程式應用問題全題型",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E6%95%B8%E5%AD%B8+%E4%B8%80%E5%85%83%E4%B8%80%E6%AC%A1%E6%96%B9%E7%A8%8B%E5%BC%8F+%E6%87%89%E7%94%A8%E5%95%8F%E9%A1%8C",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "Tcool 中小學題庫網（南一版國一數學三段應用題練習）",
+            url: "https://www.tcool.cc/",
+            type: "note",
+            noLogin: true
+          }
+        ]
+      },
+
+      "jh-7-1-science-u5": {
+        unitId: "jh-7-1-science-u5",
+        summary: "分清大腦意識與脊髓反射路徑、神經與內分泌系統差異，以及植物向性（生長素）與膨壓運動（水分）的根本不同。",
+        keyPoints: [
+          "中樞神經分工：大腦（感覺、思考、語言、意識運動）、小腦（協調肌肉與維持平衡）、腦幹（心跳、呼吸、血壓、吞嚥等生命中樞）、脊髓（傳遞訊息與四肢軀幹反射）。",
+          "意識反應（如接尺實驗）必須經過「大腦」判斷；反射作用（如手碰熱鍋縮回、膝跳反射、瞳孔縮放）不經大腦，反應極快以保護身體。",
+          "內分泌腺分泌「激素（荷爾蒙）」經血液運送到目標器官：腦垂腺（分泌生長激素並調控多數內分泌腺）、甲狀腺（促進細胞代謝）、腎上腺（緊急時心跳加快、血糖升高、腸胃蠕動減慢）、胰島（調節血糖）。",
+          "植物感應分兩類：「向性」（向光性、向地性、向觸性）由生長素分布不均引起，速度慢且不可逆；「膨壓運動」（含羞草觸發運動、睡眠運動、捕蠅草）由細胞水分進出改變膨壓造成，速度快且可恢復。"
+        ],
+        commonTraps: [
+          "接尺實驗是「意識反應（有經過大腦）」，不是反射作用！手摸熱鍋縮回才是脊髓反射（先縮手、後才由訊號傳到大腦感覺痛）。",
+          "神經系統「快、局部、短暫」；內分泌系統經血液運輸「慢、廣泛、持久」，兩者考比較表必考。",
+          "含羞草被碰閉合與「生長素」完全無關，是「膨壓（水分）改變」；莖向光彎曲則是「背光側生長素較多、長得較快」造成。"
+        ],
+        quickFormulas: [
+          "腦部口訣：大腦想、小腦平、腦幹管命（心跳呼吸）、脊髓快反射。",
+          "植物感應秒判：慢不可逆＝向性（生長素）；快可恢復＝膨壓運動（水分）。"
+        ],
+        openResources: [
+          {
+            title: "LIS 情境科學教材（免登入免費看：神經系統與內分泌協調）",
+            url: "https://lis.org.tw/",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "YouTube 免登入總複習：國一上生物 神經系統・內分泌・植物向性",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E7%94%9F%E7%89%A9+%E7%A5%9E%E7%B6%93%E7%B3%BB%E7%B5%B1+%E5%85%A7%E5%88%86%E6%B3%8C+%E6%A4%8D%E7%89%A9%E5%90%91%E6%80%A7",
+            type: "video",
+            noLogin: true
+          }
+        ]
+      },
+
+      "jh-7-1-science-u6": {
+        unitId: "jh-7-1-science-u6",
+        summary: "貫通呼吸運動與呼吸作用、體溫與血糖雙向調節，以及氨／尿素／尿酸演化與腎臟泌尿排泄機制。",
+        keyPoints: [
+          "呼吸作用發生在活細胞粒線體（分解葡萄糖產能＋CO₂＋水）；呼吸運動靠肋骨與橫膈改變胸腔體積（肺臟本身無肌肉）：吸氣時肋骨上舉、橫膈收縮下降、胸腔變大氣體入肺；呼氣相反。",
+          "體溫恆定（內溫動物如哺乳類、鳥類）：天冷時皮膚微血管收縮（減少散熱）、肌肉顫抖產熱、食慾增加；天熱時微血管擴張、排汗散熱、食慾減退。",
+          "血糖恆定：飯後血糖高 ➔ 胰島素促葡萄糖轉為肝糖儲存（降血糖）；飢餓時血糖低 ➔ 升糖素（與緊急時腎上腺素）促肝糖分解成葡萄糖（升血糖）。",
+          "含氮廢物毒性由大到小：氨（魚類／單細胞直接排，需大量水）＞ 尿素（人類肝臟將氨轉尿素，腎臟過濾排尿）＞ 尿酸（鳥類、昆蟲、爬蟲，最省水）。",
+          "泌尿系統路徑：腎臟（形成尿液）➔ 輸尿管 ➔ 膀胱（暫存尿液）➔ 尿道排出。"
+        ],
+        commonTraps: [
+          "吸氣時橫膈是「收縮下降」（不是上升！），才能把胸腔往下拉大讓空氣進來。",
+          "呼出氣體雖然二氧化碳增加，但含量比例最高的氣體依然是「氮氣（約 78%）」，不是二氧化碳！",
+          "「排便（糞便）」是排出未消化的食物殘渣，屬於「排遺」，不是代謝廢物的「排泄作用」（排泄＝排尿、呼出 CO₂、排汗）。"
+        ],
+        quickFormulas: [
+          "吸氣口訣：肋上、膈下（收縮）、腔大、壓小、氣進肺。",
+          "含氮廢物毒性：氨（水中）＞ 尿素（兩生哺乳）＞ 尿酸（鳥蟲爬）。",
+          "血糖雙煞：胰島素（降血糖存肝糖）vs. 升糖素（升血糖拆肝糖）。"
+        ],
+        openResources: [
+          {
+            title: "LIS 情境科學教材（免登入免費看：生物體的恆定性與排泄）",
+            url: "https://lis.org.tw/",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "YouTube 免登入總複習：國一上生物 恆定性・呼吸運動・血糖體溫與泌尿系統",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E7%94%9F%E7%89%A9+%E6%81%86%E5%AE%9A%E6%80%A7+%E5%91%BC%E5%90%B8%E9%81%8B%E5%8B%95+%E8%A1%80%E7%B3%96+%E6%8E%92%E6%B3%84",
+            type: "video",
+            noLogin: true
+          }
+        ]
+      },
+
+      "jh-7-1-social-hist-u3": {
+        unitId: "jh-7-1-social-hist-u3",
+        summary: "串起清末「開港通商（北茶南糖）➔ 牡丹社事件（沈葆楨）➔ 清法戰爭建省（劉銘傳現代化）」關鍵時間軸。",
+        keyPoints: [
+          "英法聯軍之役後簽訂《天津條約》與《北京條約》，台灣開放淡水、基隆、安平、打狗四港通商；出口主力為「茶、糖、樟腦」，因茶與樟腦產於中北部，帶動經濟與政治重心北移。",
+          "西方傳教士帶入現代醫療與教育：馬偕在淡水創「滬尾偕醫館」與「理學堂大書院（牛津學堂）」；馬雅各在台南行醫；巴克禮創台南神學院並印行台灣第一份報紙《台灣府城教會報》。",
+          "1874 年日本發動「牡丹社事件」，清廷改採積極治台，派沈葆楨廢除渡台禁令與劃界封山、推動「開山撫番」、興建億載金城並增設台北府與恆春縣。",
+          "1884 年「清法戰爭」法軍攻基隆、淡水、澎湖，戰後清廷宣布台灣建省，任命劉銘傳為首任巡撫，推動鐵路、電報、郵政、西學堂與土地清賦等現代化建設。"
+        ],
+        commonTraps: [
+          "別把沈葆楨與劉銘傳的起因和建設搞混！牡丹社事件 ➔ 沈葆楨（開山撫番、億載金城、設台北府）；清法戰爭 ➔ 劉銘傳（首任巡撫、鐵路電報郵政、清賦）。",
+          "開港通商後的「外國商行」稱為「洋行」，與清代前期本國對中國大陸貿易的「郊」不同。",
+          "北台灣崛起是因「茶葉與樟腦」產於中北部山區丘陵，而非因為產蔗糖（蔗糖仍在南部平原）。"
+        ],
+        quickFormulas: [
+          "清末三連擊：1860 開港（茶糖樟腦＋傳教士）➔ 1874 牡丹社（沈葆楨開山撫番）➔ 1884 清法戰爭（建省＋劉銘傳現代化）。",
+          "傳教士北南記：北馬偕（淡水醫館、牛津學堂）、南馬雅各（台南行醫）＆巴克禮（教會報）。"
+        ],
+        openResources: [
+          {
+            title: "YouTube 免登入歷史課：國一上康軒 清末開港通商・沈葆楨與劉銘傳現代化",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E6%AD%B7%E5%8F%B2+%E9%96%8B%E6%B8%AF%E9%80%9A%E5%95%86+%E6%B2%88%E8%91%86%E6%A5%A8+%E5%8A%89%E9%8A%98%E5%82%B3+%E5%BA%B7%E8%BB%92",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "Tcool 中小學題庫網（國一上歷史三段歷屆考古題）",
+            url: "https://www.tcool.cc/",
+            type: "note",
+            noLogin: true
+          }
+        ]
+      },
+
+      "jh-7-1-social-geo-u3": {
+        unitId: "jh-7-1-social-geo-u3",
+        summary: "精準計算自然增加、社會增加與扶養比，看懂台灣人口金字塔少子高齡化趨勢、西密東疏分布與多元族群。",
+        keyPoints: [
+          "人口成長＝自然增加（出生數－死亡數）＋社會增加（移入數－移出數）；台灣近年因出生率極低已呈現「自然負成長」。",
+          "人口年齡三組：幼年人口（0–14歲）、壯年人口（15–64歲，主要生產力）、老年人口（65歲以上）。",
+          "扶養比＝[(幼年人口＋老年人口) ÷ 壯年人口] × 100%，代表每 100 位壯年人須扶養多少位依賴人口；扶養比愈高，壯年負擔愈重。",
+          "人口金字塔演變：台灣已由寬底窄頂（早期高出生）轉為底窄頂寬的「縮減型」，面臨少子化與高齡化（65 歲以上達 20% 即為超高齡社會）。",
+          "台灣人口分布呈現「西密東疏、平地密山地疏、都市密鄉村疏」，並由原住民族、閩南、客家與新住民共構多元社會。"
+        ],
+        commonTraps: [
+          "算扶養比時，分母是「壯年人口（15–64歲）」，千萬不要誤除以「總人口」！",
+          "某地即使「出生＜死亡（自然負成長）」，只要「移入遠大於移出（社會正增加）」，總人口仍可能成長（如新興重劃區或都會衛星城市）。",
+          "高齡化分級標準：65 歲以上佔 7%＝高齡化社會、14%＝高齡社會、20%＝超高齡社會。"
+        ],
+        quickFormulas: [
+          "人口總成長＝（出生－死亡）＋（移入－移出）。",
+          "扶養比公式＝（幼年＋老年）÷ 壯年 × 100%。"
+        ],
+        openResources: [
+          {
+            title: "YouTube 免登入地理課：國一上康軒 台灣人口成長・金字塔與扶養比計算",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E5%9C%B0%E7%90%86+%E4%BA%BA%E5%8F%A3%E9%87%91%E5%AD%97%E5%A1%94+%E6%89%B6%E9%A4%8A%E6%AF%94+%E5%BA%B7%E8%BB%92",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "國家發展委員會人口推估查詢系統（免登入查台灣人口金字塔）",
+            url: "https://pop-proj.ndc.gov.tw/",
+            type: "note",
+            noLogin: true
+          }
+        ]
+      },
+
+      "jh-7-1-social-civ-u3": {
+        unitId: "jh-7-1-social-civ-u3",
+        summary: "辨識四大社會規範約束力差異、區分文化相對論與我族中心主義，並理解社區營造、原民部落會議與志願結社價值。",
+        keyPoints: [
+          "社區意識凝聚居民投入「社區營造」（如環境美化、守望相助、長輩共餐）；原住民族則透過「部落會議」共同決策部落公共事務，落實原民自治。",
+          "面對異文化應拒絕「我族中心主義」（以自身文化為優越標準評斷他人），秉持「文化相對論」理解不同生活脈絡並落實多元文化平權。",
+          "四大社會規範：風俗習慣（傳統習俗）、倫理道德（內心良知與是非）、宗教信仰（教義戒律）、法律（國家制定且具公權力強制力）。",
+          "志願結社（非營利組織、公益團體）由人民自願組成，具民間自主性與公益導向，可協助弱勢、推動環保並監督政府。"
+        ],
+        commonTraps: [
+          "四大社會規範中，「只有法律」具備國家公權力強制力！搭車不讓座、吃飯禮儀不佳主要違反道德或風俗，不受法律懲罰。",
+          "「文化相對論」強調尊重各文化脈絡，但仍以「不侵害普世基本人權」為底線。",
+          "志願結社是「自願加入、非營利導向」的民間團體，與營利公司（追求利潤）或強制參加的政府組織不同。"
+        ],
+        quickFormulas: [
+          "社會規範約束力：風俗／道德／宗教（輿論良心與信仰）vs. 法律（唯一國家強制力）。",
+          "多元文化口訣：不傲慢（拒我族中心）＋懂脈絡（文化相對論）＋重人權。"
+        ],
+        openResources: [
+          {
+            title: "YouTube 免登入公民課：國一上康軒 社區部落參與・多元文化與四大社會規範",
+            url: "https://www.youtube.com/results?search_query=%E5%9C%8B%E4%B8%80%E4%B8%8A+%E5%85%AC%E6%B0%91+%E7%A4%BE%E6%9C%83%E8%A6%8F%E7%AF%84+%E5%A4%9A%E5%85%83%E6%96%87%E5%8C%96+%E5%BF%97%E9%A1%98%E7%B5%90%E7%A4%BE+%E5%BA%B7%E8%BB%92",
+            type: "video",
+            noLogin: true
+          },
+          {
+            title: "Tcool 中小學題庫網（國一上公民三段歷屆試題參考）",
+            url: "https://www.tcool.cc/",
             type: "note",
             noLogin: true
           }
@@ -1885,6 +2233,1460 @@
         answerIndex: 3,
         explanation: "會議規範中，甲同學提出議題為「提案（動議）」，乙同學附和贊成使之成案進入討論稱為「附議」；經過充分討論後採多數決表決，並吸納少數人的良善建議，正是「服從多數、尊重少數」的民主典範。",
         trapTip: "分清會議四步順序：提案 ➔ 附議（至少一人贊成成案）➔ 討論 ➔ 表決！"
+      },
+
+      // =======================================================================
+      // 三、國一上第三次段考（exam3）結構化題庫（共 60 題，5 科各 12 題，覆蓋 10 單元）
+      // =======================================================================
+
+      // ==================== 國文科（翰林版・exam3・12 題） ====================
+      {
+        id: "jh71e3-chinese-01",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u6",
+        publisher: "hanlin",
+        conceptTag: "〈兒時記趣〉作者、出處與主旨",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・翰林七上〈兒時記趣〉",
+        sourceUrl: "",
+        stem: "下列關於沈復〈兒時記趣〉的文學常識與主旨說明，何者「完全正確」？",
+        options: [
+          "選自清代沈復自傳體散文《浮生六記》，全文圍繞敏銳觀察與童心想像所生的「物外之趣」",
+          "選自南朝宋劉義慶編纂的《世說新語》，記錄東晉名士清談逸事",
+          "作者為唐代著名詩人，全篇採五言絕句格律寫成並嚴守平仄押韻",
+          "本文主旨在於勸戒兒童不可親近昆蟲動物，以免耽誤科舉學業"
+        ],
+        answerIndex: 0,
+        explanation: "〈兒時記趣〉出自清代文學家沈復《浮生六記》（〈閒情記趣〉），屬自傳體文言散文。作者自稱幼時「能張目對日，明察秋毫」，見藐小微物必細察紋理，進而發揮想像力獲得超越事物本身的「物外之趣」。",
+        trapTip: "區分兩部經典：沈復《浮生六記》（清代自傳散文）vs. 劉義慶《世說新語》（南朝筆記小說）。"
+      },
+      {
+        id: "jh71e3-chinese-02",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u6",
+        publisher: "hanlin",
+        conceptTag: "文言虛詞「之」字一詞多義",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・翰林七上〈兒時記趣〉",
+        sourceUrl: "",
+        stem: "〈兒時記趣〉中「昂首觀『之』，項為之強」的第一個「之」字作動詞後的「代詞」（代指蚊子）。下列各句「」中的「之」字，何者詞性與用法與其相同？",
+        options: [
+          "故時有物外「之」趣",
+          "今「之」孝者，是謂能養",
+          "鞭數十，驅「之」別院",
+          "黃鶴樓送孟浩然「之」廣陵"
+        ],
+        answerIndex: 2,
+        explanation: "「驅『之』別院」的「之」位於動詞「驅（趕走）」之後，作代詞，代指吞食二蟲的癩蝦蟆，與「觀之」相同。其餘選項中，「物外之趣」與「今之孝者」的「之」為結構助詞「的」；「之廣陵」的「之」為動詞「往、到」。",
+        trapTip: "「之」在動詞後面（觀之、驅之、學而時習之）幾乎都是代詞；夾在名詞修飾語中間多半是「的」！"
+      },
+      {
+        id: "jh71e3-chinese-03",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u6",
+        publisher: "hanlin",
+        conceptTag: "〈兒時記趣〉三趣與誇飾譬喻修辭",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・翰林七上〈兒時記趣〉",
+        sourceUrl: "",
+        stem: "〈兒時記趣〉描寫癩蝦蟆跨過土礫叢草時寫道：「忽有龐然大物，拔山倒樹而來」。這句話主要運用了哪一種修辭技巧，且產生何種藝術效果？",
+        options: [
+          "引用修辭，直接摘錄古代兵書描寫戰場軍隊進攻的實況",
+          "誇飾修辭，從孩童蹲身貼近地面的微觀視角將癩蝦蟆極度放大，營造驚奇震撼的戲劇感",
+          "排比修辭，連續使用三個結構相同的疑問句表達對大自然的恐懼",
+          "設問修辭，自問自答解釋癩蝦蟆為何喜歡吃叢草間的小昆蟲"
+        ],
+        answerIndex: 1,
+        explanation: "一隻癩蝦蟆其實不大，但作者沉浸在把叢草當森林、土礫當丘壑的微縮世界裡，因此覺得牠宛如「龐然大物，拔山倒樹而來」，此為極為生動的「誇飾」修辭，充分展現童心入戲之深。",
+        trapTip: "〈兒時記趣〉兩大誇飾名句：「夏蚊成雷」（兼具譬喻與誇飾）、「拔山倒樹而來」（誇飾）。"
+      },
+      {
+        id: "jh71e3-chinese-04",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u6",
+        publisher: "hanlin",
+        conceptTag: "〈兒時記趣〉易錯字音字義（強、唳、壑、礫）",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・翰林七上〈兒時記趣〉",
+        sourceUrl: "",
+        stem: "下列〈兒時記趣〉文句中「」內的字音與解釋，何者「完全正確」？",
+        options: [
+          "果如鶴「唳」雲端：讀音 ㄌㄟˋ，指白鶴感動流淚",
+          "凹者為「壑」：讀音 ㄏㄜˊ，指寬廣平坦的農田",
+          "土牆凹凸處，花臺小草叢雜處，以土「礫」凸者為丘：讀音 ㄕㄨㄛˋ，指大巨石",
+          "昂首觀之，項為之「強」：讀音 ㄐㄧㄤˋ，通「僵」，指頸部僵硬"
+        ],
+        answerIndex: 3,
+        explanation: "「項為之強」的「強」通「僵」，讀 ㄐㄧㄤˋ，指脖子仰望太久變得僵硬，完全正確。其餘更正：「唳」讀 ㄌㄧˋ（鳥高聲鳴叫）；「壑」讀 ㄏㄨㄛˋ（山谷）；「礫」讀 ㄌㄧˋ（小碎石）。",
+        trapTip: "「項為之強（ㄐㄧㄤˋ）」是段考字音必考第一名，千萬不可讀成 ㄑㄧㄤˊ！"
+      },
+      {
+        id: "jh71e3-chinese-05",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u6",
+        publisher: "hanlin",
+        conceptTag: "《世說新語》體裁與文學定位",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・翰林七上古典筆記選",
+        sourceUrl: "",
+        stem: "下列關於《世說新語》的介紹，何者「正確」？",
+        options: [
+          "由南朝宋劉義慶召集門客編撰，屬於「志人筆記小說」，專記東漢末至東晉名士的言行軼事",
+          "為漢代司馬遷所著的紀傳體通史，記載上自黃帝下至漢武帝的歷史",
+          "屬於清代章回長篇神魔小說，以虛構妖怪故事諷刺科舉制度",
+          "專收先秦諸子百家的語錄對話，並與《論語》並列為儒家四書"
+        ],
+        answerIndex: 0,
+        explanation: "《世說新語》成書於南朝宋，由臨川王劉義慶召集門客編纂，記錄東漢末至東晉士族名士的風流言談與品格軼事，語言精煉傳神，是中國古代「志人筆記小說」的代表作。",
+        trapTip: "記住關鍵標籤：南朝宋・劉義慶・志人筆記小說（寫人物言行，不是志怪寫鬼神）。"
+      },
+      {
+        id: "jh71e3-chinese-06",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u6",
+        publisher: "hanlin",
+        conceptTag: "《世說新語・詠雪》譬喻賞析素養",
+        difficulty: 3,
+        sourceLabel: "108課綱文言鑑賞素養・《世說新語・言語》",
+        sourceUrl: "",
+        stem: "《世說新語》記載：謝太傅（謝安）寒雪日與子姪聚會，問「白雪紛紛何所似？」兄子胡兒答：「撒鹽空中差可擬。」兄女謝道韞答：「未若柳絮因風起。」謝安聽後大笑稱讚。後世普遍認為謝道韞的比喻更勝一籌，最主要原因為何？",
+        options: [
+          "因為鹽巴價格低廉，用來比喻白雪顯得不夠富貴氣派",
+          "因為謝道韞回答的字數比胡兒多出十餘字，展現驚人背誦功力",
+          "因為柳絮是冬季才盛開的植物花朵，比鹽巴更符合當時的農曆季節",
+          "「撒鹽」只寫出雪的顏色形狀且給人沉重直落感；「柳絮因風起」兼具雪花輕盈飛舞的動態神韻與高雅詩意"
+        ],
+        answerIndex: 3,
+        explanation: "白雪隨風輕盈飄揚，若喻為「撒鹽空中」雖顏色近似，卻顯僵硬沉重、缺少美感；謝道韞以「柳絮因風起」比喻，不僅寫出雪花輕柔潔白，更傳神捕捉「隨風翻飛」的動態與詩意，因而流傳千古（「詠絮之才」典故由來）。",
+        trapTip: "鑑賞譬喻好壞不只看「外型像不像（形似）」，更要看有沒有寫出「動態與神韻（神似）」！"
+      },
+      {
+        id: "jh71e3-chinese-07",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u7",
+        publisher: "hanlin",
+        conceptTag: "頓號、逗號與分號用法區分",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・語文常識（二）標點符號",
+        sourceUrl: "",
+        stem: "下列句子中，哪一個句子的「頓號（、）」與「分號（；）」使用「完全正確」？",
+        options: [
+          "我最愛吃的水果有蘋果；香蕉；芭樂與蓮霧。",
+          "讀書要懂方法：預習，能先抓出疑問；複習，能鞏固長期記憶；筆記，能整理思考脈絡。",
+          "今天早上下大雨、所以我搭公車上學、結果差點遲到。",
+          "他買了國文，英文，數學；自然四本參考書。"
+        ],
+        answerIndex: 1,
+        explanation: "並列短詞語之間應用「頓號（、）」（蘋果、香蕉、芭樂）；而當並列的分句結構對等且內部已經使用逗號時，分句之間須用「分號（；）」來區隔層次，故「預習，……；複習，……；筆記，……。」用法最為精準。",
+        trapTip: "口訣：並列短詞用頓號（、），並列長句內部已有逗號時，升級用分號（；）！"
+      },
+      {
+        id: "jh71e3-chinese-08",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u7",
+        publisher: "hanlin",
+        conceptTag: "引號、書名號、篇名號與破折號運用",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・語文常識（二）標點符號",
+        sourceUrl: "",
+        stem: "下列各句標點符號的使用，何者「完全正確」？",
+        options: [
+          "老師問道：「誰記得〈論語〉裡說過：「溫故而知新」這句話？」",
+          "朱自清的《背影》一文，深刻寫出了父親爬月臺買橘子的動人畫面。",
+          "班導提醒大家：「本週五要交讀書心得，請務必參考《浮生六記》中的〈兒時記趣〉，並思考何謂『物外之趣』。」",
+          "媽媽說：『今天天氣很冷，出門記得多穿一件外套。』"
+        ],
+        answerIndex: 2,
+        explanation: "書名應用雙尖括號《浮生六記》、篇名應用單尖括號〈兒時記趣〉；最外層引語用「」，引號內部再引用詞語時改用『物外之趣』。其他錯誤：《論語》是書名非篇名且引號內應換『』；〈背影〉是篇名非書名；單層引語不可直接用『』。",
+        trapTip: "牢記層次規則：引號「外雙（『』在內、｢｣在外）」——外層「」、內層『』；書名《》、篇名〈〉！"
+      },
+      {
+        id: "jh71e3-chinese-09",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u7",
+        publisher: "hanlin",
+        conceptTag: "書信提稱語與寫信對象配對",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・書信應用文",
+        sourceUrl: "",
+        stem: "撰寫傳統書信時，稱謂後方須依收信對象輩分選用合宜的「提稱語」。下列「收信對象與提稱語」的配對，何者「完全正確」？",
+        options: [
+          "寫信給父母親：膝下；寫信給國中導師：函丈或道鑒",
+          "寫信給父母親：如晤；寫信給同班好友：膝下",
+          "寫信給國小表弟：道鑒；寫信給國中導師：知之",
+          "寫信給同班好友：函丈；寫信給校長：青鑒"
+        ],
+        answerIndex: 0,
+        explanation: "書信提稱語依輩分區分：父母用「膝下」、師長用「函丈／道鑒／壇席」、平輩親友用「大鑒／台鑒／惠鑒」、晚輩用「如晤／知之／青鑒」。因此給父母用「膝下」、給導師用「函丈／道鑒」完全正確。",
+        trapTip: "提稱語速記：父母「膝下」、老師「函丈／道鑒」、同學「大鑒／惠鑒」、弟妹「如晤／知之」。"
+      },
+      {
+        id: "jh71e3-chinese-10",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u7",
+        publisher: "hanlin",
+        conceptTag: "信封啟封詞禁忌（敬啟）與謙稱稱謂",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段高頻陷阱題・書信應用文",
+        sourceUrl: "",
+        stem: "小芸要寄一封信給住在台北的舅舅（長輩），並在信中向舅舅分享自己妹妹考上音樂班的好消息。請問中式信封中路的「啟封詞」以及信中稱呼「自己妹妹」的說法，何者完全得體？",
+        options: [
+          "信封寫「敬啟」；信中稱自己妹妹為「令妹」",
+          "信封寫「敬啟」；信中稱自己妹妹為「家妹」",
+          "信封寫「道啟」；信中稱自己妹妹為「賢妹」",
+          "信封寫「安啟」或「鈞啟」；信中稱自己妹妹為「舍妹」"
+        ],
+        answerIndex: 3,
+        explanation: "信封啟封詞是請收信人開啟信件，對長輩（如舅舅）宜寫「安啟／鈞啟／福啟」，絕不可寫「敬啟」（叫長輩恭敬開啟極不禮貌）；「道啟」專用於師長。謙稱比自己年幼的家人應用「舍」（舍弟、舍妹），不可用「家」（家限自家長輩）或「令」（令限尊稱他人親屬）。",
+        trapTip: "書信兩大必考地雷：信封絕不可寫「敬啟」；稱自己弟妹用「舍弟／舍妹」，別寫成「家妹」！"
+      },
+      {
+        id: "jh71e3-chinese-11",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u7",
+        publisher: "hanlin",
+        conceptTag: "謙敬稱謂日常對話應用（家／舍／令）",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・應用文與稱謂",
+        sourceUrl: "",
+        stem: "阿哲在園遊會遇到好朋友小華，想禮貌介紹自己的父親並順便問候小華的母親。下列哪一句話的稱謂禮節「完全正確」？",
+        options: [
+          "小華你好，這位是「令尊」，請問「家母」今天有一起來逛園遊會嗎？",
+          "小華你好，這位是「家父」，請問「令堂」今天有一起來逛園遊會嗎？",
+          "小華你好，這位是「舍父」，請問「令尊」今天有一起來逛園遊會嗎？",
+          "小華你好，這位是「家嚴」，請問「舍母」今天有一起來逛園遊會嗎？"
+        ],
+        answerIndex: 1,
+        explanation: "向他人謙稱自己的父親應稱「家父」（或家嚴）；尊稱對方的母親應稱「令堂」（或令慈）；尊稱對方父親才是「令尊」。稱謂方向絕不可主客顛倒。",
+        trapTip: "口訣：「家」是自己家的長輩、「令」是尊稱對方親屬（令尊＝對方爸爸、令堂＝對方媽媽）！"
+      },
+      {
+        id: "jh71e3-chinese-12",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "chinese",
+        unitId: "jh-7-1-chinese-u7",
+        publisher: "hanlin",
+        conceptTag: "非連續文本資訊檢索與閱讀素養",
+        difficulty: 3,
+        sourceLabel: "108課綱閱讀素養題・生活公告判讀",
+        sourceUrl: "",
+        stem: "請閱讀某市立圖書館分館借閱須知並選出正確推論：\n「① 開館時間：週二至週日 09:00–21:00（週一及國定假日休館）。\n② 國中生個人借閱證每次最多可借 10 冊，借期 28 天；若無他人預約可續借 1 次（延長 14 天）。\n③ 逾期歸還每冊每逾 1 天停止借閱權利 1 天；預約書到館通知後保留 5 個開館日。」\n根據上述公告，下列哪一位同學的做法或理解「正確」？",
+        options: [
+          "小宇打算趁週一下午放學後，直接到該分館歸還明天到期的書籍並續借新書",
+          "小晴借了一本熱門小說，雖然後面已有 3 位讀者預約，她仍可在到期前線上續借 14 天",
+          "小涵用個人證一次借了 8 冊書，到期前因無人預約而辦理續借，因此該批書籍最長可閱讀 42 天",
+          "小傑預約的書在週二到館通知後，可以拖到兩個星期後的週末再去領取"
+        ],
+        answerIndex: 2,
+        explanation: "公告規定國中生最多借 10 冊（8 冊合規），原借期 28 天，無人預約可續借延長 14 天，合計 28＋14＝42 天，完全符合！其餘皆違反規則：週一休館不可入館、有人預約不得續借、預約書僅保留 5 個開館日不可拖兩週。",
+        trapTip: "非連續文本題必抓「條件與數字」：先圈出休館日、冊數上限、續借但書（無他人預約）與保留天數！"
+      },
+
+      // ==================== 英語科（翰林版・exam3・12 題） ====================
+      {
+        id: "jh71e3-english-01",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "There are + some + 複數名詞",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・翰林七上 Unit 6",
+        sourceUrl: "",
+        stem: "There ______ some cute elephants over there near the big tree.",
+        options: [
+          "is",
+          "are",
+          "have",
+          "has"
+        ],
+        answerIndex: 1,
+        explanation: "表示「那裡有幾隻可愛的大象」須用存在句 There is/are；後方名詞 some cute elephants 為複數，因此搭配複數 Be 動詞 are（絕不可用 have/has）。",
+        trapTip: "看到 There 開頭立刻排除 have/has，再看後方名詞 elephants（複數）選 are。"
+      },
+      {
+        id: "jh71e3-english-02",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "some（肯定句）與 any（疑問句）用法",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・翰林七上 Unit 6",
+        sourceUrl: "",
+        stem: "A: Are there ______ koalas in the zoo?\nB: Yes, there are ______ over there.",
+        options: [
+          "any; some",
+          "some; any",
+          "any; any",
+          "some; some"
+        ],
+        answerIndex: 0,
+        explanation: "一般疑問句「Are there ...?」中表示「任何／一些」須使用 any；而肯定答句「Yes, there are ...」則使用 some，故依序填入 any; some。",
+        trapTip: "速記鐵則：「疑問否定用 any，肯定句裡換 some」！"
+      },
+      {
+        id: "jh71e3-english-03",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "There isn't any + 不可數名詞",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・翰林七上 Unit 6",
+        sourceUrl: "",
+        stem: "There isn't ______ water in my bottle. Let's go to the convenience store and buy some.",
+        options: [
+          "a",
+          "many",
+          "some",
+          "any"
+        ],
+        answerIndex: 3,
+        explanation: "本句為否定句（There isn't），且 water 為不可數名詞：不可用 a 或 many（皆限可數名詞），否定句也不用 some，正確應填 any（any 可接複數可數名詞或不可數名詞）。",
+        trapTip: "不可數名詞（water, milk, juice, homework）絕對不能配 a/an 或 many，否定句果斷選 any！"
+      },
+      {
+        id: "jh71e3-english-04",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "How many + 複數名詞 + are there 句型",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・翰林七上 Unit 6",
+        sourceUrl: "",
+        stem: "A: ______ zebras ______ in that picture?\nB: There are six.",
+        options: [
+          "How much; is there",
+          "How many; are there",
+          "How many; is there",
+          "How old; are there"
+        ],
+        answerIndex: 1,
+        explanation: "詢問可數名詞（zebras）的數量須用「How many + 複數名詞」，而且在 How many 問句中，無論答案是 1 還是多個，後方一律固定接「are there」，故為 How many zebras are there...。",
+        trapTip: "牢記完整公式：How many ＋ 複數名詞 ＋ are there ...?（不能用 is there）！"
+      },
+      {
+        id: "jh71e3-english-05",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "There is 肯定簡答不可縮寫陷阱",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段高頻陷阱題・翰林七上 Unit 6",
+        sourceUrl: "",
+        stem: "A: Is there a monkey on the tiger's back?\nB: Yes, ______.",
+        options: [
+          "it is",
+          "there's",
+          "there is",
+          "they are"
+        ],
+        answerIndex: 2,
+        explanation: "「Is there ...?」的問句必須用「there」回答（不可換成 it）；此外，英文「肯定簡答不可縮寫」，所以只能寫「Yes, there is.」，寫成「Yes, there's.」在段考必扣分！",
+        trapTip: "段考大陷阱：肯定簡答絕不縮寫（Yes, there is. / Yes, he is.），否定簡答才可縮寫（No, there isn't.）！"
+      },
+      {
+        id: "jh71e3-english-06",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "現在進行式 Wh- 問句（What + be + S + doing）",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・翰林七上 Unit 5",
+        sourceUrl: "",
+        stem: "A: ______ are your parents doing in the kitchen?\nB: They are making dinner for us.",
+        options: [
+          "Where",
+          "Who",
+          "What",
+          "How"
+        ],
+        answerIndex: 2,
+        explanation: "答句回答「正在做的動作（making dinner）」，且問句動詞為 doing，因此疑問詞應使用「What」（What are your parents doing? 你父母正在做什麼？）。",
+        trapTip: "看到句中有「... doing?」，99% 是詢問正在做什麼動作，配合疑問詞 What！"
+      },
+      {
+        id: "jh71e3-english-07",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "現在進行式與複合複數主詞一致",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・翰林七上 Unit 5",
+        sourceUrl: "",
+        stem: "Look! The lion and the bear ______ under the big tree right now.",
+        options: [
+          "sleep",
+          "is sleeping",
+          "sleeps",
+          "are sleeping"
+        ],
+        answerIndex: 3,
+        explanation: "句首「Look!」與句尾「right now」明確指示使用現在進行式（Be + V-ing）；主詞「The lion and the bear」為兩隻動物組成的複數主詞，須搭配複數 Be 動詞 are，故選 are sleeping。",
+        trapTip: "別被離空格最近的單數名詞 bear 騙到！「A and B」當主詞時是複數，必須用 are！"
+      },
+      {
+        id: "jh71e3-english-08",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "現在進行式 Where 問句與 go to + 地點",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・翰林七上 Unit 5",
+        sourceUrl: "",
+        stem: "A: Where is Kevin going?\nB: He is going ______ the zoo with his classmates.",
+        options: [
+          "to",
+          "at",
+          "in",
+          "on"
+        ],
+        answerIndex: 0,
+        explanation: "表示「前往某個地點」的固定用法為「go to + 地點名詞」（如 go to school, go to the zoo）。注意只有在接地方副詞 home / there / here 時才省略 to。",
+        trapTip: "go to the zoo / go to the park 要加 to；但 go home / go there 不可加 to！"
+      },
+      {
+        id: "jh71e3-english-09",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "There is/are 與 have/has 及可數不可數文法綜合判斷",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段文法綜合題・翰林七上 Unit 6",
+        sourceUrl: "",
+        stem: "下列哪一個英文句子的文法結構「完全正確」？",
+        options: [
+          "There have many colorful birds in the park.",
+          "The park has many tall trees and beautiful flowers.",
+          "There are a lot of homework for us today.",
+          "Is there two libraries in your junior high school?"
+        ],
+        answerIndex: 1,
+        explanation: "「The park has many tall trees and beautiful flowers.」以具體場所 The park 當主詞並配第三人稱單數動詞 has，文法完全正確！其餘錯誤：不可寫 There have；homework 為不可數名詞須用 There is；two libraries 為複數須用 Are there。",
+        trapTip: "「某地有…」兩種正確寫法：① There are many trees in the park. ② The park has many trees. 兩者絕不可混寫成 There have！"
+      },
+      {
+        id: "jh71e3-english-10",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "情境對話與現在進行式語意推論",
+        difficulty: 2,
+        sourceLabel: "108課綱情境對話題・翰林七上 Unit 5–6",
+        sourceUrl: "",
+        stem: "A: Look at the sign! It says \"Don't feed the animals.\"\nB: Oh, sorry! I ______ my bread to the monkeys now. I will stop right away.",
+        options: [
+          "am not giving",
+          "give",
+          "gives",
+          "am giving"
+        ],
+        answerIndex: 3,
+        explanation: "A 提醒「不可餵食動物」，B 馬上道歉說「抱歉！我現在正在把麵包給猴子，我馬上停下來」，語意必須為肯定現在進行式「am giving」（符合 now 與道歉立刻停止的語境）。",
+        trapTip: "克漏字或對話題一定要讀完「前後整段話」再選肯定或否定，從 Oh, sorry 與 stop right away 即可鎖定肯定進行式！"
+      },
+      {
+        id: "jh71e3-english-11",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "高雄在地壽山動物園情境閱讀理解",
+        difficulty: 3,
+        sourceLabel: "108課綱閱讀素養題・高雄壽山動物園情境",
+        sourceUrl: "",
+        stem: "請閱讀以下動物園導覽短文並回答問題：\n「Welcome to Shoushan Zoo! It is 10:30 a.m. on Sunday. There are many families here today. Look at the African area: two elephants are drinking water, and three zebras are eating grass. Near the gift shop, a guide is talking about Formosan black bears to a group of students.」\n根據短文，現在在禮品店附近正在發生什麼事？",
+        options: [
+          "Two elephants are drinking water near the gift shop.",
+          "Three zebras are running with a group of students.",
+          "A guide is introducing Formosan black bears to some students.",
+          "The zoo is closed because it is Sunday morning."
+        ],
+        answerIndex: 2,
+        explanation: "短文最後一句指出「Near the gift shop, a guide is talking about Formosan black bears to a group of students.」，意即「一位導覽員正在向一群學生介紹台灣黑熊」，talking about 與 introducing 語意完全吻合。",
+        trapTip: "閱讀測驗定位法：先從題幹鎖定關鍵地點「Near the gift shop」，直接回原文找該句核對人物與動作！"
+      },
+      {
+        id: "jh71e3-english-12",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "english",
+        unitId: "jh-7-1-english-u4",
+        publisher: "hanlin",
+        conceptTag: "校園對話推論與現在進行式閱讀素養",
+        difficulty: 3,
+        sourceLabel: "108課綱閱讀素養題・翰林七上三段",
+        sourceUrl: "",
+        stem: "請閱讀以下校園對話並選出正確敘述：\n「Amy: Hi, Ben! Are there any good seats left in the school library?\nBen: Yes, there are three seats next to the window. Hurry up! Many students are coming in now.\nAmy: Thanks! I am walking to the library with Lisa right now.」",
+        options: [
+          "Amy and Lisa are on their way to the school library now.",
+          "There aren't any seats left in the school library.",
+          "Ben is walking to the library with Lisa right now.",
+          "The library is completely empty and no students are coming in."
+        ],
+        answerIndex: 0,
+        explanation: "Amy 說「I am walking to the library with Lisa right now.」，代表 Amy 和 Lisa 此刻正一起走路前往圖書館（on their way to the school library）。Ben 已經在圖書館內，且窗邊還有三個空位、許多學生陸續進來。",
+        trapTip: "讀對話題時先標出「誰在現場（Ben）、誰在路上（Amy 與 Lisa）」，就不會把人物張冠李戴！"
+      },
+
+      // ==================== 數學科（南一版・exam3・12 題） ====================
+      {
+        id: "jh71e3-math-01",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3",
+        publisher: "nani",
+        conceptTag: "以符號代表數與代數列式",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・南一七上 3-1",
+        sourceUrl: "",
+        stem: "飲料店一杯紅茶原價 x 元，今天推出促銷「買 3 杯紅茶再加購一個 25 元的布丁，全部總價可享 8 折優惠」。小晴依此方案結帳，應付多少元？",
+        options: [
+          "0.8(3x ＋ 25) 元",
+          "0.8 × 3x ＋ 25 元",
+          "3(0.8x ＋ 25) 元",
+          "0.2(3x ＋ 25) 元"
+        ],
+        answerIndex: 0,
+        explanation: "3 杯紅茶加上 1 個 25 元布丁的原總價為 (3x ＋ 25) 元；「全部總價享 8 折」即整體乘以 0.8，必須用括號包住總價，寫成 0.8(3x ＋ 25) 元。若沒加括號只會對紅茶打折，而 0.2 則是折扣省下的金額而非應付金額。",
+        trapTip: "看到「全部打 8 折」記得兩件事：① 8 折是乘以 0.8（不是 0.2），② 整體打折一定要加括號！"
+      },
+      {
+        id: "jh71e3-math-02",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3",
+        publisher: "nani",
+        conceptTag: "一元一次式去括號與同類項合併",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・南一七上 3-1",
+        sourceUrl: "",
+        stem: "化簡一元一次式 3(2x － 5) － 2(4x － 7) 的結果為何？",
+        options: [
+          "－2x － 29",
+          "－2x － 1",
+          "－2x ＋ 1",
+          "14x － 29"
+        ],
+        answerIndex: 1,
+        explanation: "依分配律去括號：\n3(2x － 5) ＝ 6x － 15\n－2(4x － 7) ＝ －8x ＋ 14（負負得正！）\n合併同類項：(6x － 8x) ＋ (－15 ＋ 14) ＝ －2x － 1。",
+        trapTip: "最容易出錯的是「－2 × (－7) ＝ ＋14」，括號前有負號時，裡面的每一項都要變號！"
+      },
+      {
+        id: "jh71e3-math-03",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3",
+        publisher: "nani",
+        conceptTag: "化簡分數一次式（通分不可消分母）",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段高頻陷阱題・南一七上 3-1",
+        sourceUrl: "",
+        stem: "化簡分數一次式 (2x － 1)/3 － (x － 4)/2 的結果為何？",
+        options: [
+          "x ＋ 10",
+          "(x － 14)/6",
+          "(x ＋ 10)/6",
+          "(x － 10)/6"
+        ],
+        answerIndex: 2,
+        explanation: "本題是「化簡代數式」（沒有等號），絕對不可去分母！須通分至最小公倍數 6：\n＝ [2(2x － 1) － 3(x － 4)] / 6\n＝ (4x － 2 － 3x ＋ 12) / 6\n＝ (x ＋ 10) / 6。",
+        trapTip: "三段頭號陷阱：化簡一次式「沒有等號」，只能通分保留分母 6，千萬別把分母直接乘不見變成 x＋10！"
+      },
+      {
+        id: "jh71e3-math-04",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3",
+        publisher: "nani",
+        conceptTag: "解一元一次方程式（去括號與移項）",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・南一七上 3-2",
+        sourceUrl: "",
+        stem: "解一元一次方程式 5(x － 2) ＝ 2x ＋ 11，則 x 的值為何？",
+        options: [
+          "3",
+          "5",
+          "7",
+          "9"
+        ],
+        answerIndex: 2,
+        explanation: "1. 去括號：5x － 10 ＝ 2x ＋ 11\n2. 移項：5x － 2x ＝ 11 ＋ 10\n3. 合併：3x ＝ 21 ➔ x ＝ 7。\n驗算：左式 5(7－2)＝25，右式 2(7)＋11＝25，完全正確！",
+        trapTip: "解出 x 後花 3 秒把答案代回原方程式檢查左右是否相等，可以保你計算零失誤！"
+      },
+      {
+        id: "jh71e3-math-05",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3",
+        publisher: "nani",
+        conceptTag: "解含分數的一元一次方程式（同乘最小公倍數去分母）",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・南一七上 3-2",
+        sourceUrl: "",
+        stem: "解一元一次方程式 (x ＋ 3)/4 － (2x － 1)/6 ＝ 1，則 x 的值為何？",
+        options: [
+          "－5",
+          "－1",
+          "1",
+          "5"
+        ],
+        answerIndex: 1,
+        explanation: "等號兩邊同乘 [4, 6] ＝ 12 去分母（等號右邊的 1 也要乘以 12！）：\n3(x ＋ 3) － 2(2x － 1) ＝ 12\n3x ＋ 9 － 4x ＋ 2 ＝ 12\n－x ＋ 11 ＝ 12 ➔ －x ＝ 1 ➔ x ＝ －1。\n驗算：(－1＋3)/4 － (－2－1)/6 ＝ 2/4 － (－3)/6 ＝ 1/2 ＋ 1/2 ＝ 1，精準無誤！",
+        trapTip: "去分母兩大雷區：① 右邊的常數 1 也要乘以 12；② －2(2x－1) 展開後尾項是 ＋2，不是 －2！"
+      },
+      {
+        id: "jh71e3-math-06",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3",
+        publisher: "nani",
+        conceptTag: "由方程式已知解反求係數",
+        difficulty: 3,
+        sourceLabel: "高雄國中三段進階題・南一七上 3-2",
+        sourceUrl: "",
+        stem: "已知 x ＝ －2 是一元一次方程式 3x ＋ a ＝ 2(x － 3) 的解，則 a 的值為何？",
+        options: [
+          "－16",
+          "－8",
+          "4",
+          "－4"
+        ],
+        answerIndex: 3,
+        explanation: "因為 x ＝ －2 是方程式的解，將 x ＝ －2 直接代回原方程式：\n3(－2) ＋ a ＝ 2(－2 － 3)\n－6 ＋ a ＝ 2(－5)\n－6 ＋ a ＝ －10 ➔ a ＝ －10 ＋ 6 ＝ －4。",
+        trapTip: "看到「x＝某數是方程式的解」，第一步立刻「代入」，原本含兩個未知數的題目就瞬間變簡單！"
+      },
+      {
+        id: "jh71e3-math-07",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3b",
+        publisher: "nani",
+        conceptTag: "一元一次方程式應用（年齡問題）",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・南一七上 3-3",
+        sourceUrl: "",
+        stem: "今年媽媽 42 歲，小芸 12 歲。請問幾年後，媽媽的年齡會剛好是小芸年齡的 3 倍？",
+        options: [
+          "3 年後",
+          "4 年後",
+          "5 年後",
+          "6 年後"
+        ],
+        answerIndex: 0,
+        explanation: "設 x 年後媽媽年齡是小芸的 3 倍。x 年後媽媽為 (42＋x) 歲、小芸為 (12＋x) 歲：\n42 ＋ x ＝ 3(12 ＋ x)\n42 ＋ x ＝ 36 ＋ 3x\n6 ＝ 2x ➔ x ＝ 3。\n驗算：3 年後媽媽 45 歲、小芸 15 歲，45 ＝ 3 × 15，完全正確！",
+        trapTip: "年齡問題雙方都會一起長大 x 歲，列式時切記媽媽和小芸兩邊都要加 x！"
+      },
+      {
+        id: "jh71e3-math-08",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3b",
+        publisher: "nani",
+        conceptTag: "一元一次方程式應用（成本、定價與打折利潤）",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・南一七上 3-3",
+        sourceUrl: "",
+        stem: "某件運動外套依成本加四成作為定價，週年慶時再依定價打 8 折出售，結果老闆賣出這件外套賺了 144 元。請問這件外套的成本是多少元？",
+        options: [
+          "1,000 元",
+          "1,200 元",
+          "1,440 元",
+          "1,680 元"
+        ],
+        answerIndex: 1,
+        explanation: "設外套成本為 x 元。\n• 加四成定價 ＝ (1 ＋ 0.4)x ＝ 1.4x 元\n• 定價打 8 折售價 ＝ 1.4x × 0.8 ＝ 1.12x 元\n• 利潤 ＝ 售價 － 成本 ＝ 1.12x － x ＝ 0.12x ＝ 144\n解得 x ＝ 144 ÷ 0.12 ＝ 1,200 元。\n驗算：成本 1200 ➔ 定價 1680 ➔ 8 折售價 1344 ➔ 賺 144 元！",
+        trapTip: "加四成（×1.4）再打八折（×0.8）的售價是 1.12x（賺 12%），千萬別誤算成 40%－20%＝20%！"
+      },
+      {
+        id: "jh71e3-math-09",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3b",
+        publisher: "nani",
+        conceptTag: "一元一次方程式應用（分組餘不足／分帳篷）",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・南一七上 3-3",
+        sourceUrl: "",
+        stem: "露營活動分配帳篷，如果每頂帳篷住 5 人，會有 7 位同學沒有帳篷住；如果改為每頂帳篷住 6 人，則會空出 1 頂帳篷且其餘帳篷皆剛好住滿。請問參加露營的同學共有幾位？",
+        options: [
+          "62 位",
+          "67 位",
+          "72 位",
+          "78 位"
+        ],
+        answerIndex: 2,
+        explanation: "設共有 x 頂帳篷。依兩種住法總人數相等列式：\n5x ＋ 7 ＝ 6(x － 1)\n5x ＋ 7 ＝ 6x － 6 ➔ x ＝ 13（頂帳篷）。\n題目問「同學共有幾位」，代回得總人數 ＝ 5 × 13 ＋ 7 ＝ 72 位（驗算：12 頂 × 6 人 ＝ 72 位）。",
+        trapTip: "分帳篷／分房間題通常設「帳篷數」為 x 最好列式，但最後一定要看清楚題目問的是「帳篷數」還是「總人數」！"
+      },
+      {
+        id: "jh71e3-math-10",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3b",
+        publisher: "nani",
+        conceptTag: "一元一次方程式應用（行程相向相遇）",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・南一七上 3-3",
+        sourceUrl: "",
+        stem: "小豪與小宇兩家相距 1,800 公尺，兩人同時從各自家中出發沿同一條筆直道路相向而行。已知小豪每分鐘走 70 公尺，小宇每分鐘走 80 公尺，請問出發幾分鐘後兩人會相遇？",
+        options: [
+          "10 分鐘",
+          "15 分鐘",
+          "18 分鐘",
+          "12 分鐘"
+        ],
+        answerIndex: 3,
+        explanation: "設出發 t 分鐘後兩人相遇。兩人相向而行，所走距離總和等於原本相距的 1,800 公尺：\n70t ＋ 80t ＝ 1,800\n150t ＝ 1,800 ➔ t ＝ 12（分鐘）。\n驗算：70×12 ＋ 80×12 ＝ 840 ＋ 960 ＝ 1,800 公尺。",
+        trapTip: "行程問題畫條線段圖秒懂：相向相遇「距離相加＝總距」、同向追趕「距離相減＝原距」！"
+      },
+      {
+        id: "jh71e3-math-11",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3b",
+        publisher: "nani",
+        conceptTag: "一元一次方程式應用（分數剩餘量問題）",
+        difficulty: 3,
+        sourceLabel: "左營區國中三段進階題・南一七上 3-3",
+        sourceUrl: "",
+        stem: "小晴帶了一些零用錢去書局，先花掉全部零用錢的 1/3 買參考書，又花掉「剩下的」1/4 買文具，最後身上還剩 360 元。請問小晴原本帶了多少元？",
+        options: [
+          "720 元",
+          "640 元",
+          "864 元",
+          "960 元"
+        ],
+        answerIndex: 0,
+        explanation: "設小晴原本帶了 x 元。\n• 買參考書花 (1/3)x 元，剩下 (2/3)x 元。\n• 買文具花「剩下的」1/4，即還剩下 (2/3)x × (1 － 1/4) ＝ (2/3)x × (3/4) ＝ (1/2)x 元。\n依題意 (1/2)x ＝ 360 ➔ x ＝ 720 元。\n驗算：720 ➔ 花 240 剩 480 ➔ 再花 480×1/4＝120 ➔ 剩 360 元！",
+        trapTip: "看清「剩下的 1/4」不是「全部的 1/4」！用剩下比例連乘 (1－1/3)×(1－1/4)＝1/2 最快最準！"
+      },
+      {
+        id: "jh71e3-math-12",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "math",
+        unitId: "jh-7-1-math-u3b",
+        publisher: "nani",
+        conceptTag: "一元一次方程式應用（連續偶數問題）",
+        difficulty: 3,
+        sourceLabel: "高雄國中三段常考題型・南一七上 3-3",
+        sourceUrl: "",
+        stem: "已知三個連續偶數的和為 78，則這三個連續偶數中「最大」的數是多少？",
+        options: [
+          "24",
+          "26",
+          "30",
+          "28"
+        ],
+        answerIndex: 3,
+        explanation: "相鄰兩個連續偶數相差 2。設中間的偶數為 x，則三數依序為 (x－2)、x、(x＋2)。\n三數和：(x－2) ＋ x ＋ (x＋2) ＝ 3x ＝ 78 ➔ x ＝ 26。\n因此三數為 24、26、28，題目要求「最大」的數，故為 28。",
+        trapTip: "設中間數為 x 可以讓 －2 和 ＋2 互相抵消，但算出 x＝26 後別衝動選 26，記得加 2 求最大數 28！"
+      },
+
+      // ==================== 自然生物科（南一版・exam3・12 題） ====================
+      {
+        id: "jh71e3-science-01",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u5",
+        publisher: "nani",
+        conceptTag: "中樞神經功能分工（大腦、小腦、腦幹）",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・南一七上第5章",
+        sourceUrl: "",
+        stem: "關於人體腦部各主要構造的功能配對，下列敘述何者「正確」？",
+        options: [
+          "腦幹負責控制心跳、呼吸、血壓與吞嚥等基本維生機能，稱為「生命中樞」",
+          "小腦主管語言思考、記憶與所有身體感覺，是人類智慧的核心",
+          "大腦唯一的功能是維持騎腳踏車時的身體平衡與姿勢協調",
+          "脊髓只負責分泌激素到血液中，不參與神經訊息的傳導"
+        ],
+        answerIndex: 0,
+        explanation: "腦幹控制心跳、呼吸、血壓與吞嚥等攸關性命的機能，稱為「生命中樞」。大腦主管思考、記憶、語言與意識動作；小腦負責協調全身肌肉活動與維持身體平衡；脊髓則負責傳導腦與軀幹四肢間的神經訊號並主導軀幹四肢反射。",
+        trapTip: "秒背腦部三大分工：大腦（思考語言意識）、小腦（身體平衡）、腦幹（心跳呼吸生命中樞）。"
+      },
+      {
+        id: "jh71e3-science-02",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u5",
+        publisher: "nani",
+        conceptTag: "脊髓反射 vs. 接尺意識反應路徑",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段經典必考題・南一七上第5章",
+        sourceUrl: "",
+        stem: "比較「手不小心碰到滾燙鍋子立刻縮回」與「眼睛看到同學放開尺後立刻伸手接住」兩種反應的神經控制中樞，下列敘述何者「正確」？",
+        options: [
+          "兩者都是為了快速反應，所以都不會經過大腦，全由脊髓直接控制",
+          "手碰熱鍋縮回是由大腦思考後下令；接尺實驗則是不經大腦的反射作用",
+          "手碰熱鍋縮回屬脊髓控制的反射作用（不經大腦即先縮手）；眼睛看尺掉落再伸手接住須經大腦判斷，屬意識動作",
+          "接尺實驗的訊號只需由眼睛經感覺神經元直接連到手部肌肉，不需經過腦或脊髓"
+        ],
+        answerIndex: 2,
+        explanation: "手觸熱鍋縮回屬於「脊髓反射」，路徑為受器→感覺神經元→脊髓→運動神經元→手部肌肉（縮手同時才將痛覺訊號上送大腦）；而接尺實驗路徑為眼睛→感覺神經元→大腦→脊髓→運動神經元→手部肌肉，必須經大腦判斷，屬於意識動作。",
+        trapTip: "超高頻段考陷阱：接尺實驗雖然要快，但它是「意識動作（有經大腦）」，絕對不是反射！"
+      },
+      {
+        id: "jh71e3-science-03",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u5",
+        publisher: "nani",
+        conceptTag: "內分泌腺與腎上腺素緊急反應",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・南一七上第5章",
+        sourceUrl: "",
+        stem: "小豪放學途中突然遇到狂吠的惡犬追趕，瞬間心跳加速、呼吸急促、爆發力大增並迅速逃離現場。此時他體內哪一種激素大量分泌，並帶來哪一項生理變化？",
+        options: [
+          "胰島素大量分泌，使血糖急速降低、腸胃加速蠕動以消化食物",
+          "腎上腺素大量分泌，使心跳加快、血壓上升、血糖升高且腸胃蠕動減慢",
+          "生長激素大量分泌，讓小豪的骨骼在幾秒內瞬間長高",
+          "性激素大量分泌，使肌肉放鬆並立刻進入睡眠狀態"
+        ],
+        answerIndex: 1,
+        explanation: "當人體面臨恐懼、緊張、憤怒等緊急危難時，「腎上腺」會分泌大量腎上腺素，促使心跳加速、呼吸加快、血壓上升、肝糖分解使血糖升高提供肌肉緊急能量，同時暫時減緩腸胃蠕動以集中血流應急。",
+        trapTip: "緊急逃命時不需要消化晚餐！因此腎上腺素是「心跳快、血糖升、腸胃蠕動『減慢』」。"
+      },
+      {
+        id: "jh71e3-science-04",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u5",
+        publisher: "nani",
+        conceptTag: "神經系統與內分泌系統比較",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・南一七上第5章",
+        sourceUrl: "",
+        stem: "關於人體「神經系統」與「內分泌系統」協調作用的比較，下列何者「正確」？",
+        options: [
+          "神經系統是靠血液運送訊號，內分泌系統則是靠神經纖維傳遞電訊號",
+          "神經系統的作用速度較慢但效果非常持久，例如身高發育",
+          "內分泌系統的作用速度極快、範圍極為局部且瞬間結束",
+          "神經系統傳導快、範圍較局部且時效短暫；內分泌系統經血液運送、速度較慢、範圍較廣且效果持久"
+        ],
+        answerIndex: 3,
+        explanation: "神經系統由神經元傳遞訊號，特色為「快、局部、短暫」（如眨眼、縮手）；內分泌系統由腺體分泌激素經「血液循環」運送到目標器官，特色為「較慢、範圍廣、持久」（如青春期發育、代謝調節）。",
+        trapTip: "對比記憶：神經＝打電話（快、精準、掛了就停）；內分泌＝寄平信廣播（慢、範圍廣、維持久）。"
+      },
+      {
+        id: "jh71e3-science-05",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u5",
+        publisher: "nani",
+        conceptTag: "植物向光性與生長素分布機制",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・南一七上第5章",
+        sourceUrl: "",
+        stem: "將一盆綠豆幼苗放在室內窗邊，僅讓單側陽光從右邊照射數天，發現幼苗的莖明顯向「右邊（光源方向）」彎曲生長。造成此現象的根本機制為何？",
+        options: [
+          "背光側（左側）的生長素分布較多，使背光側細胞伸長較快，因而將莖推向光源方向彎曲",
+          "向光側（右側）的生長素特別多，使向光側細胞快速膨脹拉長",
+          "莖部右側細胞因水分瞬間流失、膨壓降低而在幾秒內向右傾倒",
+          "植物具有眼睛受器，能靠神經系統指揮莖部朝陽光移動"
+        ],
+        answerIndex: 0,
+        explanation: "植物的莖表現「正向光性」：單側照光會使「生長素」向背光側移動集中，背光側生長素濃度較高，促進細胞伸長得比向光側更快，因此整個莖就會朝光源方向彎曲！",
+        trapTip: "記住原理：背光側生長素多 ➔ 背光側長得快（較長）➔ 就像外圈跑道比較長，莖自然往向光側彎過去！"
+      },
+      {
+        id: "jh71e3-science-06",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u5",
+        publisher: "nani",
+        conceptTag: "植物向性 vs. 膨壓運動（含羞草觸發運動）",
+        difficulty: 3,
+        sourceLabel: "108課綱概念辨析題・南一七上第5章",
+        sourceUrl: "",
+        stem: "手指輕輕碰觸含羞草葉片，小葉在 1–2 秒內便迅速閉合下垂，過一段時間後又會重新張開。下列哪一種植物反應與含羞草閉合的「原理相同（皆與水分進出改變膨壓有關，而與生長素無關）」？",
+        options: [
+          "橫放花盆後，植物根部朝地面向下彎曲（正向地性）",
+          "絲瓜捲鬚纏繞竹竿向上攀爬生長（向觸性）",
+          "酢漿草葉片白天展開、夜晚合攏的「睡眠運動」以及捕蠅草迅速閉葉捕蟲",
+          "向日葵幼嫩莖部朝向窗外陽光方向慢慢彎曲（向光性）"
+        ],
+        answerIndex: 2,
+        explanation: "含羞草觸發運動、酢漿草睡眠運動與捕蠅草捕蟲運動皆屬於「膨壓運動」，由特定細胞內水分進出造成膨壓改變，特點是速度較快且可恢復原狀，與生長素無關。其餘向地性、向觸性、向光性皆屬生長素調控的「向性」。",
+        trapTip: "向性（向光、向地、向觸）＝生長素＋不可逆；膨壓運動（含羞草、睡眠運動、捕蠅草、氣孔開閉）＝水分進出＋可恢復！"
+      },
+      {
+        id: "jh71e3-science-07",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u6",
+        publisher: "nani",
+        conceptTag: "呼吸運動（吸氣時肋骨、橫膈與胸腔體積變化）",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段必考題型・南一七上第6章",
+        sourceUrl: "",
+        stem: "當人類用力「吸氣」讓空氣進入肺部時，胸腔周圍的肋骨、橫膈與胸腔體積會產生哪一組變化？",
+        options: [
+          "肋骨下降、橫膈舒張上升、胸腔體積變小",
+          "肋骨上舉、橫膈收縮下降、胸腔體積變大且胸腔壓力變小",
+          "肺臟自行主動收縮肌肉，將外界空氣吸進肺泡中",
+          "肋骨上舉、橫膈舒張上升、胸腔壓力變大"
+        ],
+        answerIndex: 1,
+        explanation: "肺臟本身沒有肌肉，無法主動脹縮，須靠肋間肌與橫膈改變胸腔體積。吸氣時：肋骨上舉、橫膈收縮下降 ➔ 胸腔體積擴大、內部壓力變小（低於外界大氣壓）➔ 外界空氣順勢壓入肺部。",
+        trapTip: "深吸一口氣摸自己胸口感受：胸骨往上抬（肋上），肚子往外頂因為橫膈「收縮下降（膈下）」！"
+      },
+      {
+        id: "jh71e3-science-08",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u6",
+        publisher: "nani",
+        conceptTag: "呼吸作用與呼出氣體成分檢測",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・南一七上第6章",
+        sourceUrl: "",
+        stem: "將人體「呼出的氣體」分別吹入澄清石灰水中以及吹在乾燥的藍色氯化亞鈷試紙上，關於實驗結果與呼出氣體成分的敘述，何者「正確」？",
+        options: [
+          "呼出氣體中完全不含氧氣，比例最高的是二氧化碳",
+          "澄清石灰水維持澄清不變，證明呼出氣體沒有二氧化碳",
+          "藍色氯化亞鈷試紙會變為藍黑色，證明呼出氣體含有澱粉",
+          "澄清石灰水會變混濁（含 CO₂）、藍色氯化亞鈷試紙變粉紅色（含水氣），且呼出氣體中比例最多的仍是氮氣"
+        ],
+        answerIndex: 3,
+        explanation: "人體呼出氣體相較吸入空氣，二氧化碳與水氣含量增加（因此能使澄清石灰水變混濁、使藍色氯化亞鈷試紙變粉紅色），但氮氣不參與呼吸作用，在呼出氣體中依然佔約 78%，仍是比例最高的氣體。",
+        trapTip: "兩大檢測必背：二氧化碳 ➔ 澄清石灰水變混濁；水分 ➔ 氯化亞鈷試紙由藍變粉紅！且空氣與呼出氣最多都是氮氣。"
+      },
+      {
+        id: "jh71e3-science-09",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u6",
+        publisher: "nani",
+        conceptTag: "內溫動物體溫恆定調節機制",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・南一七上第6章",
+        sourceUrl: "",
+        stem: "寒流來襲氣溫驟降至 10℃，屬於內溫動物的人類身體會自動啟動多項機制維持體溫恆定。下列哪一組生理反應最符合「寒冷環境」下的體溫調節？",
+        options: [
+          "皮膚微血管收縮（減少散熱）、肌肉顫抖（增加產熱）、食慾增加",
+          "皮膚微血管擴張、大量排汗以減少熱量散失",
+          "完全停止細胞呼吸作用，讓體溫降至與外界相同的 10℃",
+          "肌肉放鬆不產熱、食慾大幅減退並加速汗腺分泌"
+        ],
+        answerIndex: 0,
+        explanation: "內溫動物（哺乳類與鳥類）在低溫環境中要「減少散熱＋增加產熱」：皮膚微血管收縮使流經體表血液減少以降低散熱，肌肉不自主顫抖（發抖）增加產熱，且食慾增加以補充能量。",
+        trapTip: "天冷要「保溫＋生火」：微血管收縮（保溫）＋發抖吃東西（生火）；天熱則反過來「微血管擴張＋流汗」散熱！"
+      },
+      {
+        id: "jh71e3-science-10",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u6",
+        publisher: "nani",
+        conceptTag: "血糖恆定調節（胰島素與升糖素拮抗）",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・南一七上第6章",
+        sourceUrl: "",
+        stem: "小芸中午吃了一大碗牛肉麵後，血液中的葡萄糖濃度（血糖）明顯上升。此時她體內的胰島會如何調節，使血糖恢復正常範圍？",
+        options: [
+          "分泌大量「升糖素」，將肝臟儲存的肝糖分解成葡萄糖釋放到血液中",
+          "分泌大量「腎上腺素」，阻止細胞吸收葡萄糖以維持高血糖",
+          "分泌大量「胰島素」，促進細胞吸收利用葡萄糖，並將多餘葡萄糖轉為肝糖儲存於肝臟與肌肉",
+          "停止分泌所有激素，讓多餘的葡萄糖直接從皮膚汗腺排出"
+        ],
+        answerIndex: 2,
+        explanation: "進食後血糖升高時，胰島分泌「胰島素」，一方面促進全身細胞吸收葡萄糖進行呼吸作用，另一方面將多餘的葡萄糖合成「肝糖」儲存於肝臟與肌肉中，使血糖濃度下降回穩。",
+        trapTip: "看清楚情境是「飯後（血糖高 ➔ 胰島素降血糖）」還是「飢餓／運動（血糖低 ➔ 升糖素升血糖）」！"
+      },
+      {
+        id: "jh71e3-science-11",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u6",
+        publisher: "nani",
+        conceptTag: "含氮廢物毒性比較與動物排泄演化",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・南一七上第6章",
+        sourceUrl: "",
+        stem: "細胞分解蛋白質會產生含氮廢物，不同動物因棲息環境而演化出氨、尿素、尿酸三種排泄形式。關於三者毒性大小與代表動物的配對，下列何者「正確」？",
+        options: [
+          "毒性由大到小：尿酸 ＞ 尿素 ＞ 氨；魚類主要排除固態尿酸",
+          "毒性由大到小：氨 ＞ 尿素 ＞ 尿酸；人類肝臟先將氨轉成尿素，再由腎臟過濾隨尿液排出",
+          "毒性由大到小：尿素 ＞ 氨 ＞ 尿酸；鳥類與昆蟲因水分充沛直接排氨",
+          "氨、尿素與尿酸皆由肺泡呼吸排出，完全不經過腎臟或肝臟"
+        ],
+        answerIndex: 1,
+        explanation: "含氮廢物毒性順序為「氨 ＞ 尿素 ＞ 尿酸」。水生魚類與單細胞生物可直接將高毒性的氨擴散入水中；人類等哺乳類在「肝臟」將氨轉化為毒性較低的尿素，再由「腎臟」過濾成尿液排出；鳥類、昆蟲與爬蟲類則排幾乎不溶水的尿酸最省水。",
+        trapTip: "別搞混器官分工：把氨變成尿素的是「肝臟」，過濾尿素形成尿液的是「腎臟」！"
+      },
+      {
+        id: "jh71e3-science-12",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "science",
+        unitId: "jh-7-1-science-u6",
+        publisher: "nani",
+        conceptTag: "人體泌尿系統路徑與排泄 vs. 排遺陷阱",
+        difficulty: 3,
+        sourceLabel: "108課綱迷思診斷題・南一七上第6章",
+        sourceUrl: "",
+        stem: "下列關於人體泌尿系統構造與「排泄作用」的敘述，何者「錯誤」？",
+        options: [
+          "人體尿液形成與排出的正確路徑為：腎臟 → 輸尿管 → 膀胱 → 尿道",
+          "膀胱的主要功能是暫時儲存尿液，而非製造尿液",
+          "肺臟呼出二氧化碳與水氣、皮膚汗腺排出汗液，皆屬於代謝廢物的排泄作用",
+          "大腸將未消化的食物殘渣形成糞便由肛門排出，屬於人體最重要的含氮廢物排泄作用"
+        ],
+        answerIndex: 3,
+        explanation: "糞便主要是食物中未被消化吸收的殘渣（如纖維素），並非細胞代謝產生的廢物，因此排便屬於「排遺作用」，不屬於「排泄作用」；排泄作用專指排出細胞代謝廢物（如腎臟排尿、肺臟排 CO₂、皮膚排汗）。故該敘述錯誤。",
+        trapTip: "生物期末必考終極文字陷阱：「排便＝排遺（不是排泄）」！只有排尿、排汗、呼出 CO₂ 才是排泄！"
+      },
+
+      // ==================== 社會科（康軒版・exam3・12 題：歷史4＋地理4＋公民4） ====================
+      {
+        id: "jh71e3-social-01",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-hist-u3",
+        publisher: "kangxuan",
+        conceptTag: "清末開港通商（四港與茶糖樟腦經濟北移）",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・康軒七上歷史第5章",
+        sourceUrl: "",
+        stem: "1860 年前後，清帝國在英法聯軍之役戰敗並簽訂條約，台灣被迫開放淡水、基隆、安平、打狗四港通商。開港後哪三項商品躍升為台灣最主要出口物產，並使台灣政治與經濟重心呈現何種轉變？",
+        options: [
+          "茶、糖、樟腦；因茶葉與樟腦多產於中北部山區丘陵，帶動台灣經濟與政治重心逐漸北移",
+          "鹿皮、稻米、鐵礦；使台灣經濟重心從台北完全移往澎湖群島",
+          "絲綢、瓷器、香料；讓台南安平永遠維持全台唯一國際商港地位",
+          "石油、煤氣、橡膠；促使東部花蓮成為當時全台人口最稠密的商業中心"
+        ],
+        answerIndex: 0,
+        explanation: "清末開港通商後，台灣三大出口主力為「茶、糖、樟腦」（其中南部主產蔗糖，中北部丘陵主產茶葉與樟腦，呈現「北茶南糖」格局）。因茶葉與樟腦外銷歐美利潤豐厚，帶動台北大稻埕與淡水迅速繁榮，台灣政經重心由南向北移轉。",
+        trapTip: "記住因果鏈：開港通商 ➔ 茶、糖、樟腦（茶與樟腦在中北部）➔ 北台灣大稻埕崛起 ➔ 政經重心北移！"
+      },
+      {
+        id: "jh71e3-social-02",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-hist-u3",
+        publisher: "kangxuan",
+        conceptTag: "清末西方傳教士醫療與教育貢獻",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・康軒七上歷史第5章",
+        sourceUrl: "",
+        stem: "清末開港通商後，許多西方傳教士來台傳教，同時引進現代西醫與新式教育。下列關於傳教士與其重要事蹟的配對，何者「完全正確」？",
+        options: [
+          "馬偕：在高雄打狗開辦台灣第一條鐵路並架設電報線",
+          "巴克禮：在台北淡水創設滬尾偕醫館並免費為民眾拔牙",
+          "馬偕：在北台灣淡水創辦滬尾偕醫館與理學堂大書院（牛津學堂），深入民間行醫辦學",
+          "馬雅各：奉清廷之命率軍修築億載金城並推動開山撫番"
+        ],
+        answerIndex: 2,
+        explanation: "加拿大長老教會牧師馬偕深耕北台灣，在淡水創立「滬尾偕醫館」與「理學堂大書院（牛津學堂）」及淡水女學堂，貢獻卓著。南部則由馬雅各在台南行醫、巴克禮創辦台南神學院並發行台灣第一份報紙《台灣府城教會報》。",
+        trapTip: "北馬偕（淡水偕醫館、牛津學堂）、南馬雅各（台南行醫）與巴克禮（台灣府城教會報），地區對照絕不混！"
+      },
+      {
+        id: "jh71e3-social-03",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-hist-u3",
+        publisher: "kangxuan",
+        conceptTag: "牡丹社事件與沈葆楨積極治台政策",
+        difficulty: 2,
+        sourceLabel: "左營區國中三段模擬・康軒七上歷史第6章",
+        sourceUrl: "",
+        stem: "1874 年日本藉口琉球漂民在台灣南部遇害而出兵攻打原住民，史稱「牡丹社事件」。此事件迫使清廷改採積極治台態度，派遣沈葆楨來台推動多項革新，下列何者「屬於」沈葆楨的重要作為？",
+        options: [
+          "宣布台灣正式建省並擔任台灣首任巡撫，興建基隆至台北鐵路",
+          "奏請廢除渡台禁令與劃界封山、推動「開山撫番」、興建億載金城並增設台北府與恆春縣",
+          "頒布渡台禁令並下令挖掘土牛溝，嚴禁漢人進入東部後山開墾",
+          "在台南興建全台第一座孔廟並派遣部將實行軍屯制度"
+        ],
+        answerIndex: 1,
+        explanation: "牡丹社事件後，欽差大臣沈葆楨體認台灣國防危機與防範外力覬覦東部後山，遂廢除渡台禁令與劃界封山、推動「開山撫番」（開闢北中南三路通後山）、在安平修築億載金城（二鯤鯓砲台），並增設台北府與恆春縣。",
+        trapTip: "事件對人物：牡丹社事件 ➔ 沈葆楨（開山撫番、億載金城、台北府）；台灣建省與鐵路是清法戰爭後的劉銘傳！"
+      },
+      {
+        id: "jh71e3-social-04",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-hist-u3",
+        publisher: "kangxuan",
+        conceptTag: "清法戰爭、台灣建省與劉銘傳現代化建設",
+        difficulty: 3,
+        sourceLabel: "高雄國中三段常考題型・康軒七上歷史第6章",
+        sourceUrl: "",
+        stem: "1884 年清法戰爭爆發，法軍進犯基隆、淡水並封鎖台灣海峽。戰後清廷深感台灣海防地位極為重要，決定宣布台灣建省並任命劉銘傳為首任巡撫。下列哪一組措施最能代表劉銘傳任內的現代化建設？",
+        options: [
+          "開鑿高雄曹公圳、設立班兵制度並鼓勵成立鹿港郊商",
+          "引進新港文書拼寫原住民語言、在安平修築熱蘭遮城",
+          "實行海禁遷界令、關閉台灣四座通商港口以杜絕洋行貿易",
+          "興建台灣第一條鐵路、架設電報線、創辦新式郵政與西學堂，並實施土地清賦以充實財政"
+        ],
+        answerIndex: 3,
+        explanation: "首任台灣巡撫劉銘傳積極推動多項近代化建設，包括交通通訊（修築基隆—台北—新竹鐵路、架設電報線、開辦郵政）、教育（設立西學堂、電報學堂）與財政改革（清丈土地清賦以增加稅收支應建設），使台灣成為當時清帝國現代化程度最高的省分。",
+        trapTip: "劉銘傳關鍵字：「首任台灣巡撫＋鐵路、電報、郵政、西學堂、清賦」，看到就穩選！"
+      },
+      {
+        id: "jh71e3-social-05",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-geo-u3",
+        publisher: "kangxuan",
+        conceptTag: "自然增加與社會增加計算判讀",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段常考題型・康軒七上地理第5章",
+        sourceUrl: "",
+        stem: "某重劃區去年的戶籍人口變動統計如下：出生 120 人、死亡 150 人、移入 200 人、移出 110 人。關於該重劃區去年的人口成長狀況，下列判讀何者「正確」？",
+        options: [
+          "自然增加為 ＋30 人，社會增加為 －90 人，總人口減少 60 人",
+          "自然增加為 －30 人，社會增加為 ＋90 人，總人口淨增加 60 人",
+          "自然增加為 ＋270 人，社會增加為 ＋310 人，總人口淨增加 580 人",
+          "因為死亡人數大於出生人數，所以該重劃區的總人口必定減少"
+        ],
+        answerIndex: 1,
+        explanation: "• 自然增加 ＝ 出生數 － 死亡數 ＝ 120 － 150 ＝ －30 人（自然負成長）。\n• 社會增加 ＝ 移入數 － 移出數 ＝ 200 － 110 ＝ ＋90 人（社會正成長）。\n• 總人口成長 ＝ (－30) ＋ 90 ＝ ＋60 人（因大量人口移入，總人口仍成長！）。",
+        trapTip: "別只看出生低於死亡就判定總人口減少！一定要把「自然增加」和「社會增加」相加才算總成長。"
+      },
+      {
+        id: "jh71e3-social-06",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-geo-u3",
+        publisher: "kangxuan",
+        conceptTag: "扶養比公式與精準計算",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段必考計算題・康軒七上地理第6章",
+        sourceUrl: "",
+        stem: "已知某行政區的年齡結構如下：幼年人口（0–14歲）12,000 人、壯年人口（15–64歲）60,000 人、老年人口（65歲以上）18,000 人。請問該行政區的「扶養比」為何？",
+        options: [
+          "30%",
+          "40%",
+          "50%",
+          "60%"
+        ],
+        answerIndex: 2,
+        explanation: "扶養比公式 ＝ [(幼年人口 ＋ 老年人口) ÷ 壯年人口] × 100%。\n代入數據：[(12,000 ＋ 18,000) ÷ 60,000] × 100% ＝ (30,000 ÷ 60,000) × 100% ＝ 50%（代表每 100 位壯年人口須扶養 50 位幼年與老年人口）。",
+        trapTip: "扶養比最大陷阱：分母是「壯年人口（60,000）」，千萬不要除以總人口（90,000）！"
+      },
+      {
+        id: "jh71e3-social-07",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-geo-u3",
+        publisher: "kangxuan",
+        conceptTag: "人口金字塔與少子高齡化趨勢判讀",
+        difficulty: 2,
+        sourceLabel: "108課綱圖表推論素養・康軒七上地理第6章",
+        sourceUrl: "",
+        stem: "台灣近年人口金字塔呈現「底部明顯收窄、頂部持續加寬」，且 65 歲以上老年人口比例已突破 20% 邁入超高齡社會。這種人口結構變遷對台灣未來最可能帶來哪一項挑戰？",
+        options: [
+          "壯年勞動力逐漸縮減，且長期照顧與醫療福利的社會負擔愈來愈沉重",
+          "幼年人口暴增，導致各地國小與幼兒園教室嚴重不足",
+          "扶養比大幅下降至接近 0%，年輕世代完全沒有扶養長輩壓力",
+          "死亡率急遽飆升而平均壽命縮短至 50 歲以下"
+        ],
+        answerIndex: 0,
+        explanation: "金字塔底部窄反映「少子化（出生率低）」，頂部寬反映「高齡化（平均壽命延長、老年人口多）」。隨著戰後嬰兒潮退休、年輕新血減少，台灣面臨勞動力短缺、扶養比攀升與長照醫療支出增加等重要課題。",
+        trapTip: "人口金字塔速看：底寬＝出生高（幼年多）、底窄＝少子化；頂寬＝壽命長（高齡化）！"
+      },
+      {
+        id: "jh71e3-social-08",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-geo-u3",
+        publisher: "kangxuan",
+        conceptTag: "台灣人口分布（西密東疏）與多元族群",
+        difficulty: 3,
+        sourceLabel: "左營區國中三段模擬・康軒七上地理第5–6章",
+        sourceUrl: "",
+        stem: "下列關於台灣人口空間分布特徵與多元族群文化的敘述，何者「完全正確」？",
+        options: [
+          "受中央山脈位置影響，台灣人口分布呈現明顯的「東密西疏、山地密平地疏」",
+          "原住民族屬於印歐語系，歷史上直到清末開港通商後才開始移居台灣",
+          "為避免文化衝突，新住民移入台灣後應完全放棄母國語言與飲食習慣",
+          "台灣人口集中於地勢平坦、開發較早且工商業發達的西部平原與盆地（西密東疏），並由原住民族、閩南、客家與新住民共構多元社會"
+        ],
+        answerIndex: 3,
+        explanation: "台灣西部擁有廣闊平原、盆地與發達交通工商，因此人口呈現「西密東疏、平地密山地疏、都市密鄉村疏」；且台灣為多元族群社會，包含最早居住於此的南島語族原住民族、閩南、客家及近年日益重要的新住民文化。",
+        trapTip: "空間分布三口訣：「西密東疏、平密山疏、都密鄉疏」；原住民族屬「南島語族」。"
+      },
+      {
+        id: "jh71e3-social-09",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-civ-u3",
+        publisher: "kangxuan",
+        conceptTag: "四大社會規範比較（唯獨法律具國家強制力）",
+        difficulty: 1,
+        sourceLabel: "高雄國中三段必考題型・康軒七上公民第6章",
+        sourceUrl: "",
+        stem: "日常生活中存在風俗習慣、倫理道德、宗教信仰與法律四種社會規範。下列四個行為與其主要違反之規範或約束力的配對，何者「正確」？",
+        options: [
+          "搭捷運時沒有主動讓座給行動不便的長者 ➔ 違反法律，警察應當場開立罰單",
+          "過年穿全黑衣服拜年遭長輩念了幾句 ➔ 違反國家法律，須移送法院判刑",
+          "騎機車闖紅燈且未戴安全帽遭警員依法開罰 ➔ 違反「法律」，是四大規範中唯一具備國家公權力強制力者",
+          "宗教信徒在齋戒日誤食葷食 ➔ 屬於國家強制力處罰的違法行為"
+        ],
+        answerIndex: 2,
+        explanation: "四大社會規範中，風俗習慣、倫理道德與宗教信仰主要靠社會輿論、內心良知或信仰教規約束，不具公權力強制性；唯獨「法律」由國家依法制定並以公權力強制執行（如闖紅燈罰鍰），故交通違規受罰最能體現法律強制力。",
+        trapTip: "四大規範分界線：只要會被警察開單、法院判刑或行政罰鍰，一律是「法律」（唯一國家強制力）！"
+      },
+      {
+        id: "jh71e3-social-10",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-civ-u3",
+        publisher: "kangxuan",
+        conceptTag: "社區營造與原住民族部落會議",
+        difficulty: 2,
+        sourceLabel: "高雄國中三段常考題型・康軒七上公民第5章",
+        sourceUrl: "",
+        stem: "左營某社區居民主動發起「老眷村文化導覽志工隊」與「社區長輩共餐計畫」；而在屏東原鄉部落，族人則定期召開「部落會議」共同討論生態旅遊與傳統祭儀保存。這兩個實例共同展現了何種公民素養？",
+        options: [
+          "居民凝聚社區／部落意識，主動參與公共事務並實踐地方自治與公民參與精神",
+          "民間完全不需要政府協助，應自行成立獨立國家與制定刑法",
+          "為維護傳統文化，社區與部落應徹底封閉並拒絕所有外地人互動",
+          "社區事務只能由里長一人獨自決定，一般居民與青少年無權表達意見"
+        ],
+        answerIndex: 0,
+        explanation: "無論是都市社區居民投入「社區營造」（文化保存、弱勢關懷），或是原住民族透過法定「部落會議」集體決策部落公共事務，核心皆為凝聚共同體意識、由下而上主動參與公共生活，體現民主參與精神。",
+        trapTip: "原住民族「部落會議」是重要的集體決策與公共參與機制，考題常搭配社區營造一起出素養題！"
+      },
+      {
+        id: "jh71e3-social-11",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-civ-u3",
+        publisher: "kangxuan",
+        conceptTag: "文化相對論 vs. 我族中心主義",
+        difficulty: 2,
+        sourceLabel: "108課綱多元文化素養題・康軒七上公民第5–6章",
+        sourceUrl: "",
+        stem: "學校國際文化週邀請來自東南亞的新住民家長示範道地手抓飯料理，有位同學卻在旁嘲笑：「不用筷子湯匙、直接用手抓飯好落後又不衛生！」下列對此言行的評析何者「最恰當」？",
+        options: [
+          "展現了客觀欣賞多元文化的「文化相對論」精神",
+          "正確指出餐具使用只有筷子才符合人類文明標準",
+          "屬於依法行使言論自由的善意交流，完全沒有偏見問題",
+          "反映了以自身文化作為唯一優越標準的「我族中心主義」，應學習從不同生活脈絡理解並尊重文化差異"
+        ],
+        answerIndex: 3,
+        explanation: "習慣用自身文化標準去貶抑其他族群飲食方式（稱之為落後、不衛生），即是典型的「我族中心主義」。現代公民應培養「文化相對論」與多元文化平權態度，理解各文化皆有其歷史與環境脈絡並給予平等尊重。",
+        trapTip: "辨識關鍵詞：拿自己文化當尺去罵別人落後 ＝「我族中心主義」；換位理解不同文化脈絡 ＝「文化相對論」。"
+      },
+      {
+        id: "jh71e3-social-12",
+        stage: "jh",
+        grade: 7,
+        semester: 1,
+        examPeriod: "exam3",
+        subject: "social",
+        unitId: "jh-7-1-social-civ-u3",
+        publisher: "kangxuan",
+        conceptTag: "志願結社（非營利組織）特徵與功能",
+        difficulty: 3,
+        sourceLabel: "左營區國中三段模擬・康軒七上公民第6章",
+        sourceUrl: "",
+        stem: "台灣有許多民間團體如荒野保護協會、家扶基金會、流浪動物保護協會等，由理念相近的民眾自發組成，長期投入環境守護與弱勢扶助。關於這類「志願結社（非營利組織）」的特徵，下列敘述何者「正確」？",
+        options: [
+          "必須以追求最大商業營利與分紅給股東作為首要目標",
+          "具有自願性、民間自主性與公益導向，能凝聚公民力量、彌補政府資源不足並監督公共政策",
+          "所有年滿 18 歲的國民都受法律強制規定必須加入至少一個志願結社",
+          "屬於直屬行政院管轄的官方政府機關，成員皆為國家公務員"
+        ],
+        answerIndex: 1,
+        explanation: "志願結社（非營利組織／NPO）的核心特徵為「自願加入、非政府組織（民間自主）、不以營利分配為目的、追求公共利益」。它們能匯聚社會資本、協助政府照顧弱勢並監督公共事務。",
+        trapTip: "志願結社三大特徵：「自願（非強迫）＋民間（非官方）＋公益（非營利）」！"
       }
     ]
   };

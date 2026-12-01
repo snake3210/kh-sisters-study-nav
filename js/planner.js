@@ -469,21 +469,343 @@
   // 預設雙人檔案建構與正規化 (Profiles & Normalization)
   // =========================================================================
 
-  function detectDefaultExamPeriodForStage(stage) {
+  function pad2(num) {
+    return num < 10 ? "0" + num : String(num);
+  }
+
+  function sanitizeYmdString(val) {
+    if (typeof val !== "string") return "";
+    var trimmed = val.trim();
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (!m) return "";
+    var y = parseInt(m[1], 10);
+    var mo = parseInt(m[2], 10);
+    var d = parseInt(m[3], 10);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+    var check = new Date(Date.UTC(y, mo - 1, d));
+    if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
+      return "";
+    }
+    return m[1] + "-" + m[2] + "-" + m[3];
+  }
+
+  function resolveLocalDateParts(dateObj) {
+    var y, mo, d;
+    if (typeof dateObj === "string") {
+      var exact = sanitizeYmdString(dateObj);
+      if (exact) {
+        var parts = exact.split("-");
+        y = parseInt(parts[0], 10);
+        mo = parseInt(parts[1], 10);
+        d = parseInt(parts[2], 10);
+      } else {
+        var parsed = new Date(dateObj);
+        if (isNaN(parsed.getTime())) parsed = new Date();
+        y = parsed.getFullYear();
+        mo = parsed.getMonth() + 1;
+        d = parsed.getDate();
+      }
+    } else if (dateObj instanceof Date && !isNaN(dateObj.getTime())) {
+      y = dateObj.getFullYear();
+      mo = dateObj.getMonth() + 1;
+      d = dateObj.getDate();
+    } else if (typeof dateObj === "number" && isFinite(dateObj)) {
+      var fromNum = new Date(dateObj);
+      if (isNaN(fromNum.getTime())) fromNum = new Date();
+      y = fromNum.getFullYear();
+      mo = fromNum.getMonth() + 1;
+      d = fromNum.getDate();
+    } else {
+      var now = new Date();
+      y = now.getFullYear();
+      mo = now.getMonth() + 1;
+      d = now.getDate();
+    }
+    return {
+      year: y,
+      month: mo,
+      day: d,
+      ymd: y + "-" + pad2(mo) + "-" + pad2(d),
+      utcDayNum: Math.floor(Date.UTC(y, mo - 1, d) / 86400000)
+    };
+  }
+
+  function diffYmdDays(fromYmd, toYmd) {
+    var a = resolveLocalDateParts(fromYmd);
+    var b = resolveLocalDateParts(toYmd);
+    return b.utcDayNum - a.utcDayNum;
+  }
+
+  function getEffectivePeriodLabels(stage, examPeriod) {
+    var normStage = stage === "es" ? "es" : "jh";
+    if (normStage === "es") {
+      if (examPeriod === "exam1") {
+        return { periodLabel: "期中評量", shortName: "期中" };
+      }
+      return { periodLabel: "期末評量", shortName: "期末" };
+    }
+    if (examPeriod === "exam1") {
+      return { periodLabel: "第一次段考", shortName: "一段" };
+    }
+    if (examPeriod === "exam3") {
+      return { periodLabel: "第三次段考／期末考", shortName: "三段" };
+    }
+    return { periodLabel: "第二次段考", shortName: "二段" };
+  }
+
+  function detectCalendarExamPeriod(stage, dateObj) {
+    var normStage = stage === "es" ? "es" : "jh";
+    var dp = resolveLocalDateParts(dateObj);
+    var localDate = new Date(dp.year, dp.month - 1, dp.day, 12, 0, 0);
+
     try {
       if (root && root.QuizEngine && typeof root.QuizEngine.detectCurrentExamPeriod === "function") {
-        var detected = root.QuizEngine.detectCurrentExamPeriod(stage);
+        var detected = root.QuizEngine.detectCurrentExamPeriod(normStage, localDate);
         if (detected && typeof detected.examPeriod === "string" && detected.examPeriod) {
-          if (stage === "es" && detected.examPeriod === "exam3") {
-            return "exam2";
-          }
-          return detected.examPeriod;
+          var period = (normStage === "es" && detected.examPeriod === "exam3") ? "exam2" : detected.examPeriod;
+          return {
+            academicYear: String(detected.academicYear || (dp.month >= 9 ? dp.year - 1911 : dp.year - 1912)),
+            semester: Number(detected.semester) === 2 ? 2 : 1,
+            examPeriod: period
+          };
         }
       }
     } catch (e) {
-      // 忽略偵測例外，退回預設 exam2
+      // 退回內建台灣學期行事曆規則
     }
-    return "exam2";
+
+    var md = dp.month * 100 + dp.day;
+    var semester;
+    var academicYear;
+    var examPeriod;
+
+    if (dp.month >= 9 || dp.month === 1) {
+      semester = 1;
+      academicYear = (dp.month >= 9) ? (dp.year - 1911) : (dp.year - 1912);
+      if (normStage === "jh") {
+        if (md >= 901 && md <= 1020) examPeriod = "exam1";
+        else if (md >= 1021 && md <= 1210) examPeriod = "exam2";
+        else examPeriod = "exam3";
+      } else {
+        examPeriod = (md >= 901 && md <= 1110) ? "exam1" : "exam2";
+      }
+    } else {
+      semester = 2;
+      academicYear = dp.year - 1912;
+      if (normStage === "jh") {
+        if (md >= 201 && md <= 405) examPeriod = "exam1";
+        else if (md >= 406 && md <= 525) examPeriod = "exam2";
+        else examPeriod = "exam3";
+      } else {
+        examPeriod = (md >= 201 && md <= 430) ? "exam1" : "exam2";
+      }
+    }
+
+    return {
+      academicYear: String(academicYear),
+      semester: semester,
+      examPeriod: examPeriod
+    };
+  }
+
+  function detectDefaultExamPeriodForStage(stage) {
+    return detectCalendarExamPeriod(stage).examPeriod;
+  }
+
+  function normalizeExamDates(rawDates, baseDates, stage) {
+    var src = (rawDates && typeof rawDates === "object") ? rawDates : {};
+    var base = (baseDates && typeof baseDates === "object") ? baseDates : {};
+    var e1 = src.exam1 !== undefined ? sanitizeYmdString(src.exam1) : sanitizeYmdString(base.exam1 || "");
+    var e2 = src.exam2 !== undefined ? sanitizeYmdString(src.exam2) : sanitizeYmdString(base.exam2 || "");
+    var e3 = stage === "es"
+      ? ""
+      : (src.exam3 !== undefined ? sanitizeYmdString(src.exam3) : sanitizeYmdString(base.exam3 || ""));
+    return {
+      exam1: e1,
+      exam2: e2,
+      exam3: e3
+    };
+  }
+
+  function normalizeCustomExamScopes(rawScopes, baseScopes) {
+    var src = (rawScopes && typeof rawScopes === "object" && !Array.isArray(rawScopes))
+      ? rawScopes
+      : ((baseScopes && typeof baseScopes === "object" && !Array.isArray(baseScopes)) ? baseScopes : {});
+    var clean = {};
+    for (var key in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, key)) continue;
+      var val = src[key];
+      if (!Array.isArray(val)) continue;
+      var dedup = [];
+      var seen = {};
+      for (var i = 0; i < val.length; i++) {
+        var uid = typeof val[i] === "string" ? val[i].trim() : "";
+        if (uid && !seen[uid]) {
+          seen[uid] = true;
+          dedup.push(uid);
+        }
+      }
+      clean[key] = dedup;
+    }
+    return clean;
+  }
+
+  function getSemesterCurriculumUnits(profile) {
+    var cd = getCurriculumData();
+    var allUnits = (cd && Array.isArray(cd.units)) ? cd.units : [];
+    var matched = [];
+    for (var i = 0; i < allUnits.length; i++) {
+      var u = allUnits[i];
+      if (!u) continue;
+      if (u.stage !== profile.stage) continue;
+      if (Number(u.grade) !== Number(profile.grade)) continue;
+      if (Number(u.semester) !== Number(profile.semester)) continue;
+      matched.push(u);
+    }
+    return matched;
+  }
+
+  function getScopeKeyInternal(profile, examPeriod) {
+    var targetPeriod = examPeriod;
+    if (!targetPeriod || targetPeriod === "all") {
+      targetPeriod = getEffectiveExamPeriodInternal(profile).examPeriod;
+    }
+    return String(profile.grade) + "-" + String(profile.semester) + "-" + String(targetPeriod);
+  }
+
+  function isCustomExamScopeInternal(profile, examPeriod) {
+    if (!profile || examPeriod === "all") return false;
+    var targetPeriod = examPeriod || getEffectiveExamPeriodInternal(profile).examPeriod;
+    var scopeKey = String(profile.grade) + "-" + String(profile.semester) + "-" + String(targetPeriod);
+    return Boolean(profile.customExamScopes && Array.isArray(profile.customExamScopes[scopeKey]));
+  }
+
+  function getEffectiveUnitIdsInternal(profile, examPeriod) {
+    var semUnits = getSemesterCurriculumUnits(profile);
+    if (examPeriod === "all") {
+      return semUnits.map(function (u) { return u.id; });
+    }
+    var targetPeriod = examPeriod || getEffectiveExamPeriodInternal(profile).examPeriod;
+    var scopeKey = String(profile.grade) + "-" + String(profile.semester) + "-" + String(targetPeriod);
+
+    var validIdSet = {};
+    for (var i = 0; i < semUnits.length; i++) {
+      validIdSet[semUnits[i].id] = true;
+    }
+
+    if (profile.customExamScopes && Array.isArray(profile.customExamScopes[scopeKey])) {
+      var customList = profile.customExamScopes[scopeKey];
+      var filtered = [];
+      var seen = {};
+      for (var j = 0; j < customList.length; j++) {
+        var uid = customList[j];
+        if (validIdSet[uid] && !seen[uid]) {
+          seen[uid] = true;
+          filtered.push(uid);
+        }
+      }
+      return filtered;
+    }
+
+    var defaults = [];
+    for (var k = 0; k < semUnits.length; k++) {
+      if (semUnits[k].examPeriod === targetPeriod) {
+        defaults.push(semUnits[k].id);
+      }
+    }
+    return defaults;
+  }
+
+  function getEffectiveExamPeriodInternal(profile, dateObj) {
+    var stage = (profile && profile.stage === "es") ? "es" : "jh";
+    var validPeriods = stage === "es" ? ["exam1", "exam2"] : ["exam1", "exam2", "exam3"];
+    var todayParts = resolveLocalDateParts(dateObj);
+    var calInfo = detectCalendarExamPeriod(stage, dateObj);
+    var examMode = (profile && profile.examMode === "manual") ? "manual" : "auto";
+    var examDates = normalizeExamDates(profile && profile.examDates, null, stage);
+
+    var examPeriod;
+    var mode;
+
+    if (examMode === "manual") {
+      examPeriod = (profile && profile.currentExamPeriod) ? profile.currentExamPeriod : calInfo.examPeriod;
+      if (validPeriods.indexOf(examPeriod) === -1) {
+        examPeriod = validPeriods[validPeriods.length - 1];
+      }
+      mode = "manual";
+    } else {
+      // 檢查是否有填寫任何有效自訂段考日期
+      var validDateEntries = [];
+      for (var i = 0; i < validPeriods.length; i++) {
+        var pid = validPeriods[i];
+        if (examDates[pid]) {
+          validDateEntries.push({ periodId: pid, dateStr: examDates[pid] });
+        }
+      }
+
+      if (validDateEntries.length > 0) {
+        var picked = null;
+        for (var j = 0; j < validDateEntries.length; j++) {
+          if (validDateEntries[j].dateStr >= todayParts.ymd) {
+            picked = validDateEntries[j].periodId;
+            break;
+          }
+        }
+        // 若全部已填日期皆已過，自動停留於該學制最後一段
+        examPeriod = picked || validPeriods[validPeriods.length - 1];
+        mode = "auto_custom_date";
+      } else {
+        examPeriod = calInfo.examPeriod;
+        if (validPeriods.indexOf(examPeriod) === -1) {
+          examPeriod = validPeriods[validPeriods.length - 1];
+        }
+        mode = "auto_calendar";
+      }
+    }
+
+    var targetDate = examDates[examPeriod] || null;
+    var daysUntilExam = null;
+    var countdownText = "";
+    if (targetDate) {
+      daysUntilExam = diffYmdDays(todayParts.ymd, targetDate);
+      if (daysUntilExam > 0) {
+        countdownText = "倒數 " + daysUntilExam + " 天";
+      } else if (daysUntilExam === 0) {
+        countdownText = "就是今天！加油";
+      } else {
+        countdownText = "已考完";
+      }
+    }
+
+    var labels = getEffectivePeriodLabels(stage, examPeriod);
+    var modeLabel = mode === "auto_custom_date"
+      ? "🤖 依自訂日期自動鎖定"
+      : (mode === "manual" ? "📌 手動鎖定" : "🤖 依行事曆自動偵測");
+
+    var semNum = (profile && Number(profile.semester) === 2) ? 2 : (profile && Number(profile.semester) === 1 ? 1 : calInfo.semester);
+    var semShort = getSemesterShort(semNum);
+    var badgeText = calInfo.academicYear + semShort + " " + labels.periodLabel + "階段";
+
+    var scopeKey = String((profile && profile.grade) || (stage === "es" ? 5 : 7)) + "-" + String(semNum) + "-" + examPeriod;
+    var isCustomScopeActive = Boolean(profile && profile.customExamScopes && Array.isArray(profile.customExamScopes[scopeKey]));
+
+    return {
+      examPeriod: examPeriod,
+      periodLabel: labels.periodLabel,
+      shortName: labels.shortName,
+      mode: mode,
+      modeLabel: modeLabel,
+      targetDate: targetDate,
+      daysUntilExam: daysUntilExam,
+      countdownText: countdownText,
+      badgeText: badgeText,
+      academicYear: calInfo.academicYear,
+      semester: semNum,
+      semesterLabel: getSemesterLabel(semNum),
+      dateLabel: todayParts.ymd,
+      isCustomDateUsed: mode === "auto_custom_date",
+      isCustomScopeActive: isCustomScopeActive
+    };
   }
 
   function createDefaultProfiles() {
@@ -502,6 +824,9 @@
         grade: 7,
         semester: 1,
         currentExamPeriod: jhDefaultPeriod,
+        examMode: "auto",
+        examDates: { exam1: "", exam2: "", exam3: "" },
+        customExamScopes: {},
         editions: {
           chinese: "hanlin",
           english: "hanlin",
@@ -526,6 +851,9 @@
         grade: 5,
         semester: 1,
         currentExamPeriod: esDefaultPeriod,
+        examMode: "auto",
+        examDates: { exam1: "", exam2: "", exam3: "" },
+        customExamScopes: {},
         editions: {
           chinese: "kangxuan",
           math: "hanlin",
@@ -615,6 +943,12 @@
       cleanPriorities = validSubjectIds.slice(0, Math.min(2, validSubjectIds.length));
     }
 
+    var examMode = (src.examMode === "manual" || src.examMode === "auto")
+      ? src.examMode
+      : ((base.examMode === "manual") ? "manual" : "auto");
+    var examDates = normalizeExamDates(src.examDates, base.examDates, stage);
+    var customExamScopes = normalizeCustomExamScopes(src.customExamScopes, base.customExamScopes);
+
     return {
       id: src.id || base.id,
       nickname: (typeof src.nickname === "string" && src.nickname.trim()) ? src.nickname.trim() : base.nickname,
@@ -627,6 +961,9 @@
       grade: grade,
       semester: semester,
       currentExamPeriod: examPeriod,
+      examMode: examMode,
+      examDates: examDates,
+      customExamScopes: customExamScopes,
       editions: cleanEditions,
       weekdayMinutes: clampNumber(
         src.weekdayMinutes !== undefined ? src.weekdayMinutes : base.weekdayMinutes,
@@ -1215,7 +1552,8 @@
 
   function buildWeeklyPlanForProfile(profile, options) {
     var opts = (options && typeof options === "object") ? options : {};
-    var examPeriod = opts.examPeriod || profile.currentExamPeriod || "exam2";
+    var effectiveExam = getEffectiveExamPeriodInternal(profile);
+    var examPeriod = opts.examPeriod || effectiveExam.examPeriod || profile.currentExamPeriod || "exam2";
     var weekdayMinutes = clampNumber(
       opts.weekdayMinutes !== undefined ? opts.weekdayMinutes : profile.weekdayMinutes,
       15,
@@ -1232,9 +1570,10 @@
       ? opts.prioritySubjects
       : (Array.isArray(profile.prioritySubjects) ? profile.prioritySubjects : []);
 
-    // 取得本段考區間之單元；若過少則自動補足整個學期單元
+    // 取得本段考區間（含客製化自訂範圍）之單元；若非自訂範圍且過少才補足整學期
+    var hasCustomScope = isCustomExamScopeInternal(profile, examPeriod);
     var targetUnits = queryUnitsInternal(profile, { subject: "all", examPeriod: examPeriod, keyword: "" });
-    if (targetUnits.length < 3) {
+    if ((!hasCustomScope && targetUnits.length < 3) || targetUnits.length === 0) {
       var allSemesterUnits = queryUnitsInternal(profile, { subject: "all", examPeriod: "all", keyword: "" });
       var existingIds = {};
       for (var e = 0; e < targetUnits.length; e++) {
@@ -1443,6 +1782,30 @@
     var cd = getCurriculumData();
     var allUnits = (cd && Array.isArray(cd.units)) ? cd.units : [];
 
+    // 判斷是否啟用該段考之客製化自訂範圍
+    var useCustomScope = (examFilter !== "all") && isCustomExamScopeInternal(profile, examFilter);
+    var customUnitIdSet = null;
+    if (useCustomScope) {
+      var effIds = getEffectiveUnitIdsInternal(profile, examFilter);
+      customUnitIdSet = {};
+      for (var ci = 0; ci < effIds.length; ci++) {
+        customUnitIdSet[effIds[ci]] = true;
+      }
+    }
+
+    // 當 examFilter === "all" 時，也標註各單元是否位於目前有效段考的自訂範圍內
+    var activeCustomIdSet = null;
+    if (examFilter === "all") {
+      var activeEffPeriod = getEffectiveExamPeriodInternal(profile).examPeriod;
+      if (isCustomExamScopeInternal(profile, activeEffPeriod)) {
+        var activeEffIds = getEffectiveUnitIdsInternal(profile, activeEffPeriod);
+        activeCustomIdSet = {};
+        for (var ai = 0; ai < activeEffIds.length; ai++) {
+          activeCustomIdSet[activeEffIds[ai]] = true;
+        }
+      }
+    }
+
     var filtered = [];
     for (var i = 0; i < allUnits.length; i++) {
       var u = allUnits[i];
@@ -1451,7 +1814,13 @@
       if (Number(u.grade) !== Number(profile.grade)) continue;
       if (Number(u.semester) !== Number(profile.semester)) continue;
       if (subjectFilter !== "all" && u.subject !== subjectFilter) continue;
-      if (examFilter !== "all" && u.examPeriod !== examFilter) continue;
+      if (examFilter !== "all") {
+        if (useCustomScope) {
+          if (!customUnitIdSet[u.id]) continue;
+        } else if (u.examPeriod !== examFilter) {
+          continue;
+        }
+      }
       if (subSubjectFilter !== "all" && u.subSubject !== subSubjectFilter) continue;
 
       if (keyword) {
@@ -1502,7 +1871,13 @@
     });
 
     return filtered.map(function (u) {
-      return enrichUnit(u, profile);
+      var item = enrichUnit(u, profile);
+      if (examFilter !== "all") {
+        item.inCustomScope = Boolean(useCustomScope);
+      } else {
+        item.inCustomScope = Boolean(activeCustomIdSet && activeCustomIdSet[u.id]);
+      }
+      return item;
     });
   }
 
@@ -1708,15 +2083,200 @@
       }
     }
 
+    // 合併 examDates（保留未傳入之段考日；若傳空字串則清除該日）
+    var mergedExamDates = deepClone(current.examDates || { exam1: "", exam2: "", exam3: "" });
+    if (p.examDates && typeof p.examDates === "object") {
+      for (var dk in p.examDates) {
+        if (Object.prototype.hasOwnProperty.call(p.examDates, dk)) {
+          mergedExamDates[dk] = p.examDates[dk];
+        }
+      }
+    }
+
+    // 合併 customExamScopes（若傳入 null/undefined 則刪除該 scopeKey，否則更新陣列）
+    var mergedCustomScopes = deepClone(current.customExamScopes || {});
+    if (p.customExamScopes && typeof p.customExamScopes === "object" && !Array.isArray(p.customExamScopes)) {
+      for (var sk in p.customExamScopes) {
+        if (!Object.prototype.hasOwnProperty.call(p.customExamScopes, sk)) continue;
+        if (p.customExamScopes[sk] === null || p.customExamScopes[sk] === undefined) {
+          delete mergedCustomScopes[sk];
+        } else if (Array.isArray(p.customExamScopes[sk])) {
+          mergedCustomScopes[sk] = deepClone(p.customExamScopes[sk]);
+        }
+      }
+    }
+
     var merged = Object.assign({}, current, p, {
       id: current.id, // id 鎖定不可被外部意外覆寫
-      editions: mergedEditions
+      editions: mergedEditions,
+      examDates: mergedExamDates,
+      customExamScopes: mergedCustomScopes
     });
 
     var updated = normalizeProfile(merged, current);
     state.profiles[index] = updated;
     saveState();
     return deepClone(updated);
+  }
+
+  /**
+   * 5b. 依「手動鎖定 / 自訂段考日期自動換段 / 台灣學期行事曆」推算有效段考階段與倒數天數
+   */
+  function getEffectiveExamPeriod(profileOrId, dateObj) {
+    ensureInitialized();
+    var profile = findProfileInternal(profileOrId);
+    return getEffectiveExamPeriodInternal(profile, dateObj);
+  }
+
+  /**
+   * 5c. 取得自訂考試範圍索引鍵（格式：grade-semester-examPeriod）
+   */
+  function getScopeKey(profileOrId, examPeriod) {
+    ensureInitialized();
+    var profile = findProfileInternal(profileOrId);
+    return getScopeKeyInternal(profile, examPeriod);
+  }
+
+  /**
+   * 5d. 查詢指定段考階段是否已啟用自訂單元範圍
+   */
+  function isCustomExamScope(profileOrId, examPeriod) {
+    ensureInitialized();
+    var profile = findProfileInternal(profileOrId);
+    return isCustomExamScopeInternal(profile, examPeriod);
+  }
+
+  /**
+   * 5e. 取得指定段考階段之有效單元 ID 清單（若已客製化回傳自訂單元，否則回傳課綱預設單元）
+   */
+  function getEffectiveUnitIds(profileOrId, examPeriod) {
+    ensureInitialized();
+    var profile = findProfileInternal(profileOrId);
+    return getEffectiveUnitIdsInternal(profile, examPeriod);
+  }
+
+  /**
+   * 5f. 儲存指定段考階段之客製化單元清單並持久化
+   */
+  function setCustomExamScope(profileId, examPeriod, unitIdsArray) {
+    ensureInitialized();
+    var id = profileId || state.activeProfileId;
+    var profile = findProfileByIdInternal(id);
+    if (!profile) {
+      return { ok: false, error: "找不到指定學生檔案" };
+    }
+
+    var targetPeriod = (examPeriod && examPeriod !== "all")
+      ? examPeriod
+      : getEffectiveExamPeriodInternal(profile).examPeriod;
+    var validPeriods = profile.stage === "es" ? ["exam1", "exam2"] : ["exam1", "exam2", "exam3"];
+    if (validPeriods.indexOf(targetPeriod) === -1) {
+      targetPeriod = validPeriods[validPeriods.length - 1];
+    }
+
+    var scopeKey = String(profile.grade) + "-" + String(profile.semester) + "-" + targetPeriod;
+    var semUnits = getSemesterCurriculumUnits(profile);
+    var validIdSet = {};
+    for (var i = 0; i < semUnits.length; i++) {
+      validIdSet[semUnits[i].id] = true;
+    }
+
+    var cleanIds = [];
+    var seen = {};
+    if (Array.isArray(unitIdsArray)) {
+      for (var j = 0; j < unitIdsArray.length; j++) {
+        var uid = typeof unitIdsArray[j] === "string" ? unitIdsArray[j].trim() : "";
+        if (uid && validIdSet[uid] && !seen[uid]) {
+          seen[uid] = true;
+          cleanIds.push(uid);
+        }
+      }
+    }
+
+    if (!profile.customExamScopes || typeof profile.customExamScopes !== "object") {
+      profile.customExamScopes = {};
+    }
+    profile.customExamScopes[scopeKey] = cleanIds;
+    saveState();
+
+    return {
+      ok: true,
+      scopeKey: scopeKey,
+      examPeriod: targetPeriod,
+      unitIds: deepClone(cleanIds),
+      isCustom: true,
+      profile: deepClone(profile)
+    };
+  }
+
+  /**
+   * 5g. 重置指定段考階段為課綱預設範圍並持久化
+   */
+  function resetCustomExamScope(profileId, examPeriod) {
+    ensureInitialized();
+    var id = profileId || state.activeProfileId;
+    var profile = findProfileByIdInternal(id);
+    if (!profile) {
+      return { ok: false, error: "找不到指定學生檔案" };
+    }
+
+    var targetPeriod = (examPeriod && examPeriod !== "all")
+      ? examPeriod
+      : getEffectiveExamPeriodInternal(profile).examPeriod;
+    var scopeKey = String(profile.grade) + "-" + String(profile.semester) + "-" + targetPeriod;
+
+    if (profile.customExamScopes && Object.prototype.hasOwnProperty.call(profile.customExamScopes, scopeKey)) {
+      delete profile.customExamScopes[scopeKey];
+    }
+    saveState();
+
+    return {
+      ok: true,
+      scopeKey: scopeKey,
+      examPeriod: targetPeriod,
+      unitIds: getEffectiveUnitIdsInternal(profile, targetPeriod),
+      isCustom: false,
+      profile: deepClone(profile)
+    };
+  }
+
+  /**
+   * 5h. 快速切換段考階段或切回自動偵測（供開考中心膠囊按鈕一鍵呼叫）
+   */
+  function setProfileExamPeriodQuick(profileId, examPeriod, mode) {
+    ensureInitialized();
+    var id = profileId || state.activeProfileId;
+    var profile = findProfileByIdInternal(id);
+    if (!profile) {
+      return { ok: false, error: "找不到指定學生檔案" };
+    }
+
+    var validPeriods = profile.stage === "es" ? ["exam1", "exam2"] : ["exam1", "exam2", "exam3"];
+    if (mode === "auto") {
+      profile.examMode = "auto";
+      var autoInfo = getEffectiveExamPeriodInternal(profile);
+      profile.currentExamPeriod = autoInfo.examPeriod;
+      saveState();
+      return {
+        ok: true,
+        profile: deepClone(profile),
+        effectiveExam: autoInfo
+      };
+    }
+
+    var nextPeriod = examPeriod || profile.currentExamPeriod || validPeriods[validPeriods.length - 1];
+    if (validPeriods.indexOf(nextPeriod) === -1) {
+      nextPeriod = validPeriods[validPeriods.length - 1];
+    }
+    profile.examMode = "manual";
+    profile.currentExamPeriod = nextPeriod;
+    saveState();
+
+    return {
+      ok: true,
+      profile: deepClone(profile),
+      effectiveExam: getEffectiveExamPeriodInternal(profile)
+    };
   }
 
   /**
@@ -2289,6 +2849,13 @@
     getActiveProfile: getActiveProfile,
     setActiveProfile: setActiveProfile,
     updateProfile: updateProfile,
+    getEffectiveExamPeriod: getEffectiveExamPeriod,
+    getScopeKey: getScopeKey,
+    isCustomExamScope: isCustomExamScope,
+    getEffectiveUnitIds: getEffectiveUnitIds,
+    setCustomExamScope: setCustomExamScope,
+    resetCustomExamScope: resetCustomExamScope,
+    setProfileExamPeriodQuick: setProfileExamPeriodQuick,
     applySchoolPreset: applySchoolPreset,
     getSubjectsForProfile: getSubjectsForProfile,
     queryUnits: queryUnits,

@@ -105,6 +105,10 @@
     openWeakNoteDrawers: {},    // unitId -> boolean
     lastEncouragement: "",      // 最近一次打卡回饋語
     fallbackDemoBackup: {},     // profileId -> { subject, previousPubId }
+    scopeModal: {               // 🎯 自訂本次段考範圍彈窗草稿狀態
+      examPeriod: "exam2",
+      selectedMap: {}
+    },
     confirmResetPending: false
   };
 
@@ -261,10 +265,87 @@
     };
   }
 
-  function getSafeStageSummary(profile) {
+  function getEffectiveExamInfo(profile) {
+    if (profile && window.StudyPlanner && typeof window.StudyPlanner.getEffectiveExamPeriod === "function") {
+      try {
+        var eff = window.StudyPlanner.getEffectiveExamPeriod(profile);
+        if (eff) return eff;
+      } catch (e) {
+        // fallback below
+      }
+    }
+    if (profile && window.QuizEngine && typeof window.QuizEngine.resolveProfileExamPeriod === "function") {
+      try {
+        var res = window.QuizEngine.resolveProfileExamPeriod(profile);
+        if (res) return res;
+      } catch (e2) {
+        // fallback below
+      }
+    }
+    var stage = (profile && profile.stage === "es") ? "es" : "jh";
+    var det = getDetectedExamInfo(stage);
+    var period = (profile && profile.examMode === "manual" && profile.currentExamPeriod)
+      ? profile.currentExamPeriod
+      : (det.examPeriod || "exam2");
+    return {
+      examPeriod: period,
+      periodLabel: det.periodLabel || (stage === "es" ? "期末評量" : "第二次段考"),
+      shortName: period === "exam1" ? (stage === "es" ? "期中" : "一段") : (period === "exam3" ? "三段" : (stage === "es" ? "期末" : "二段")),
+      mode: (profile && profile.examMode === "manual") ? "manual" : "auto_calendar",
+      modeLabel: (profile && profile.examMode === "manual") ? "📌 手動鎖定" : "🤖 依行事曆自動偵測",
+      targetDate: null,
+      daysUntilExam: null,
+      countdownText: "",
+      badgeText: det.badgeText || (det.semesterLabel + " " + det.periodLabel),
+      isCustomDateUsed: false,
+      isCustomScopeActive: false
+    };
+  }
+
+  function getEffectiveUnitIdsList(profile, examPeriod) {
+    if (!profile) return [];
+    if (window.StudyPlanner && typeof window.StudyPlanner.getEffectiveUnitIds === "function") {
+      try {
+        var out = window.StudyPlanner.getEffectiveUnitIds(profile, examPeriod);
+        if (Array.isArray(out)) return out;
+        if (out && Array.isArray(out.unitIds)) return out.unitIds;
+      } catch (e) {
+        // fallback
+      }
+    }
+    if (window.StudyPlanner && typeof window.StudyPlanner.queryUnits === "function") {
+      return window.StudyPlanner.queryUnits(profile, { subject: "all", examPeriod: examPeriod || "all", keyword: "" })
+        .map(function (u) { return u.id; });
+    }
+    return [];
+  }
+
+  function isCustomScopeForPeriod(profile, examPeriod) {
+    if (!profile) return false;
+    if (window.StudyPlanner && typeof window.StudyPlanner.isCustomExamScope === "function") {
+      try {
+        return Boolean(window.StudyPlanner.isCustomExamScope(profile, examPeriod));
+      } catch (e) {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  function formatModeBadgeLabel(eff) {
+    if (!eff) return "🤖 依行事曆自動偵測";
+    if (eff.modeLabel) return eff.modeLabel;
+    if (eff.mode === "auto_custom_date") return "🤖 依自訂日期自動鎖定";
+    if (eff.mode === "manual") return "📌 手動鎖定";
+    return "🤖 依行事曆自動偵測";
+  }
+
+  function getSafeStageSummary(profile, overrideExamPeriod) {
     if (window.QuizEngine && typeof window.QuizEngine.getStageSummary === "function") {
       try {
-        var sum = window.QuizEngine.getStageSummary(profile);
+        var sum = overrideExamPeriod
+          ? window.QuizEngine.getStageSummary(profile, overrideExamPeriod)
+          : window.QuizEngine.getStageSummary(profile);
         if (sum) return sum;
       } catch (e) {
         // fallback below
@@ -526,7 +607,8 @@
     var allUnits = window.StudyPlanner.queryUnits(active, { subject: "all", examPeriod: "all", keyword: "" });
     var plan = window.StudyPlanner.getWeeklyPlan(active.id);
     var weakList = window.StudyPlanner.getWeakUnits(active.id);
-    var stageSummary = getSafeStageSummary(active);
+    var eff = getEffectiveExamInfo(active);
+    var stageSummary = getSafeStageSummary(active, eff.examPeriod);
 
     var pendingWrongCount = 0;
     if (window.QuizEngine && typeof window.QuizEngine.getWrongQuestions === "function") {
@@ -616,7 +698,8 @@
     }
 
     if (resetAll || (uiState.filters.examPeriod !== "all" && validPeriods.indexOf(uiState.filters.examPeriod) === -1)) {
-      uiState.filters.examPeriod = profile.currentExamPeriod || "exam2";
+      var effInfo = getEffectiveExamInfo(profile);
+      uiState.filters.examPeriod = (effInfo && effInfo.examPeriod) || profile.currentExamPeriod || "exam2";
       if (validPeriods.indexOf(uiState.filters.examPeriod) === -1) {
         uiState.filters.examPeriod = "all";
       }
@@ -647,17 +730,18 @@
     var stageLabel = profile.stage === "es" ? "國小" : "國中";
     var gradeSemText = getGradeShortLabel(profile.grade) + "（" + (Number(profile.semester) === 2 ? "下學期" : "上學期") + "）";
     var examPeriods = getExamPeriodsForStage(profile.stage);
-    var currentExamObj = examPeriods[0] || { name: "定期評量" };
+    var eff = getEffectiveExamInfo(profile);
+    var effPeriod = eff.examPeriod || profile.currentExamPeriod || "exam2";
+
+    var currentExamObj = examPeriods[0] || { name: eff.periodLabel || "定期評量" };
     for (var i = 0; i < examPeriods.length; i++) {
-      if (examPeriods[i].id === profile.currentExamPeriod) {
+      if (examPeriods[i].id === effPeriod) {
         currentExamObj = examPeriods[i];
         break;
       }
     }
 
-    // 自動偵測目前段考階段與預載題數
-    var detected = getDetectedExamInfo(profile.stage);
-    var stageSummary = getSafeStageSummary(profile);
+    var stageSummary = getSafeStageSummary(profile, effPeriod);
     var subjWithQCount = 0;
     if (Array.isArray(stageSummary.bySubject)) {
       for (var j = 0; j < stageSummary.bySubject.length; j++) {
@@ -665,11 +749,17 @@
       }
     }
 
+    var isCustomScope = Boolean(eff.isCustomScopeActive || isCustomScopeForPeriod(profile, effPeriod));
+    var effUnitCount = typeof stageSummary.effectiveUnitCount === "number"
+      ? stageSummary.effectiveUnitCount
+      : getEffectiveUnitIdsList(profile, effPeriod).length;
+    var modeBadgeText = formatModeBadgeLabel(eff);
+
     var autoStripText = stageSummary.totalQuestions > 0
-      ? "目前自動鎖定：<strong>" + escapeHtml(detected.badgeText || (detected.semesterLabel + " " + detected.periodLabel)) +
+      ? "目前備戰：<strong>" + escapeHtml(eff.badgeText || eff.periodLabel || currentExamObj.name) +
         "</strong>｜已預載 <strong>" + subjWithQCount + " 科 " + stageSummary.totalQuestions + " 題</strong>互動考卷與免登入速讀重點（免登入平台直接開刷！）"
-      : "目前自動鎖定：<strong>" + escapeHtml(detected.badgeText || (detected.semesterLabel + " " + detected.periodLabel)) +
-        "</strong>｜可點選「考卷文字匯入器」貼上學校考卷秒建互動題庫！";
+      : "目前備戰：<strong>" + escapeHtml(eff.badgeText || eff.periodLabel || currentExamObj.name) +
+        "</strong>｜可點擊「🎯 自訂本次範圍」自由勾選單元，或至「考卷匯入器」貼上學校考卷！";
 
     var hasFallbackSubject = subjects.some(function (s) {
       return s.selectedPublisherId === "other" || s.selectedPublisherId === "caves";
@@ -708,7 +798,7 @@
               '<h2 class="banner-school-name">' + escapeHtml(profile.county + "・" + profile.schoolName) + '</h2>' +
               '<span class="stage-pill">' + escapeHtml(profile.nickname + "｜" + stageLabel + " " + gradeSemText) + '</span>' +
             '</div>' +
-            '<p class="banner-submeta">目前檢視範圍：<strong>' + escapeHtml(currentExamObj.name) + '</strong> ｜ 免登入直接展開重點卡與站內刷題，也可快速切換單科版本</p>' +
+            '<p class="banner-submeta">目前鎖定進度：<strong>' + escapeHtml(currentExamObj.name) + '</strong> ｜ 免登入直接展開重點卡與站內刷題，也可隨時自訂段考日期與範圍</p>' +
           '</div>' +
         '</div>' +
         '<div class="banner-tools">' +
@@ -720,14 +810,17 @@
       '<div class="auto-stage-strip">' +
         '<div class="auto-stage-left">' +
           '<div class="auto-stage-badge-row">' +
-            '<span class="auto-stage-badge">🤖 系統自動鎖定目前階段</span>' +
-            (detected.dateLabel ? '<span class="auto-stage-date">📅 ' + escapeHtml(detected.dateLabel) + '</span>' : '') +
+            '<span class="auto-stage-badge">' + escapeHtml(modeBadgeText) + '</span>' +
+            (eff.countdownText ? '<span class="countdown-sticker-badge">⏳ ' + escapeHtml(eff.countdownText) + '</span>' : '') +
+            (eff.targetDate ? '<span class="auto-stage-date">📅 段考日 ' + escapeHtml(eff.targetDate) + '</span>' : '') +
+            (isCustomScope ? '<span class="custom-scope-badge">✏️ 已自訂範圍（共 ' + effUnitCount + ' 單元）</span>' : '') +
           '</div>' +
           '<p class="auto-stage-text">' + autoStripText + '</p>' +
         '</div>' +
         '<div class="auto-stage-actions">' +
           '<button type="button" class="btn-quiz-cta" data-action="quick-start-stage-exam">⚡ 直接開刷本階段段考題</button>' +
-          '<button type="button" class="btn-secondary" data-action="goto-quiz-hub">📊 開考中心＆弱點分析</button>' +
+          '<button type="button" class="btn-outline-brand" data-action="open-scope-modal">🎯 自訂本次範圍</button>' +
+          '<button type="button" class="btn-secondary" data-action="goto-settings-dates">📅 調整段考日期</button>' +
         '</div>' +
       '</div>' +
 
@@ -1180,9 +1273,12 @@
       else tier2Count++;
     }
 
+    var isFilteredCustomScope = uiState.filters.examPeriod !== "all" && isCustomScopeForPeriod(profile, uiState.filters.examPeriod);
+
     summaryEl.innerHTML =
       '<div>共找到 <strong>' + units.length + '</strong> 個符合進度的學習單元' +
       (units.length > 0 ? '（🟢 精準版本對應 <strong>' + tier1Count + '</strong> 個 ／ 🟡 108課綱跨版對照 <strong>' + tier2Count + '</strong> 個）' : '') +
+      (isFilteredCustomScope ? ' <span class="custom-scope-badge" style="margin-left:0.35rem;">✏️ 自訂範圍</span>' : '') +
       '</div>' +
       (uiState.filters.keyword || uiState.filters.subject !== "all" || uiState.filters.examPeriod !== "all"
         ? '<button type="button" class="btn-secondary" data-action="reset-explore-filters" style="padding:0.28rem 0.75rem;font-size:0.8rem;">顯示本學期全部單元</button>'
@@ -1230,11 +1326,12 @@
       return;
     }
     var profile = window.StudyPlanner.getActiveProfile();
+    var effInfo = getEffectiveExamInfo(profile);
     var finalConfig = {
       mode: config.mode || "full_exam",
       subject: config.subject || undefined,
       unitId: config.unitId || undefined,
-      examPeriod: config.examPeriod || profile.currentExamPeriod || "exam2",
+      examPeriod: config.examPeriod || (effInfo && effInfo.examPeriod) || profile.currentExamPeriod || "exam2",
       limit: config.limit || (config.mode === "full_exam" ? 15 : 20),
       instantFeedback: typeof config.instantFeedback === "boolean"
         ? config.instantFeedback
@@ -1419,10 +1516,43 @@
   }
 
   function renderQuizHubHtml(profile) {
-    var detected = getDetectedExamInfo(profile.stage);
-    var summary = getSafeStageSummary(profile);
+    var eff = getEffectiveExamInfo(profile);
+    var effPeriod = eff.examPeriod || profile.currentExamPeriod || "exam2";
+    var summary = getSafeStageSummary(profile, effPeriod);
     var isInstant = uiState.quizSettings.instantFeedback;
     var gradeSem = getGradeShortLabel(profile.grade) + getSemesterShortLabel(profile.semester);
+    var examPeriods = getExamPeriodsForStage(profile.stage);
+    var isCustomScope = Boolean(eff.isCustomScopeActive || summary.isCustomScope || isCustomScopeForPeriod(profile, effPeriod));
+    var effUnitCount = typeof summary.effectiveUnitCount === "number"
+      ? summary.effectiveUnitCount
+      : getEffectiveUnitIdsList(profile, effPeriod).length;
+    var modeBadgeText = formatModeBadgeLabel(eff);
+
+    // 快速切換段考階段膠囊（國中：一段/二段/三段；國小：期中/期末）
+    var quickPeriodPillsHtml = examPeriods.map(function (ep) {
+      var isAct = ep.id === effPeriod;
+      return (
+        '<button type="button" class="quick-period-pill ' + (isAct ? "active" : "") + '" ' +
+        'data-quick-exam-period="' + escapeHtml(ep.id) + '" aria-pressed="' + (isAct ? "true" : "false") + '">' +
+          (isAct ? "🎯 " : "") + escapeHtml(ep.shortName) +
+        '</button>'
+      );
+    }).join("");
+
+    var quickPeriodBarHtml =
+      '<div class="quick-period-bar" role="region" aria-label="快速切換段考階段與自訂範圍">' +
+        '<div class="quick-period-pills-group">' +
+          '<span style="font-size:0.84rem;font-weight:900;color:var(--text-primary);margin-right:0.2rem;">⚡ 切換段考：</span>' +
+          quickPeriodPillsHtml +
+          (eff.mode === "manual"
+            ? '<button type="button" class="quick-period-reset-btn" data-action="switch-exam-auto">🔄 切回自動判斷</button>'
+            : '') +
+        '</div>' +
+        '<div class="quick-period-tools">' +
+          '<button type="button" class="btn-outline-brand" style="padding:0.42rem 0.88rem;font-size:0.82rem;" data-action="open-scope-modal">🎯 自訂本次範圍</button>' +
+          '<button type="button" class="btn-secondary" style="padding:0.42rem 0.88rem;font-size:0.82rem;" data-action="goto-settings-dates">📅 調整段考日期</button>' +
+        '</div>' +
+      '</div>';
 
     var bySubject = Array.isArray(summary.bySubject) ? summary.bySubject : [];
     var subjectCardsHtml = "";
@@ -1432,8 +1562,11 @@
         '<div class="empty-state-box" style="grid-column:1 / -1;">' +
           '<div class="empty-state-icon">📚</div>' +
           '<h3>目前年級／階段尚未預載內建考題</h3>' +
-          '<p style="color:var(--text-secondary);margin-bottom:1rem;">切換至左營國中（國一上二段）或勝利國小（小五上期末）即可體驗預載段考題庫，或直接用「考卷文字匯入器」貼上學校考卷！</p>' +
-          '<button type="button" class="btn-primary" data-quiz-subtab="importer">📥 前往考卷文字匯入器</button>' +
+          '<p style="color:var(--text-secondary);margin-bottom:1rem;">切換段考階段（如國一上二段／三段、小五上期中／期末）或點選「🎯 自訂本次範圍」，也可直接用「考卷文字匯入器」貼上學校考卷！</p>' +
+          '<div style="display:flex;justify-content:center;gap:0.65rem;flex-wrap:wrap;">' +
+            '<button type="button" class="btn-outline-brand" data-action="open-scope-modal">🎯 自訂本次範圍</button>' +
+            '<button type="button" class="btn-primary" data-quiz-subtab="importer">📥 前往考卷文字匯入器</button>' +
+          '</div>' +
         '</div>';
     } else {
       subjectCardsHtml = bySubject.map(function (s) {
@@ -1497,13 +1630,17 @@
         '<div class="quiz-hub-hero-top">' +
           '<div>' +
             '<div class="auto-stage-badge-row">' +
-              '<span class="auto-stage-badge">🤖 自動鎖定：' + escapeHtml(detected.badgeText || detected.periodLabel) + '</span>' +
+              '<span class="auto-stage-badge">' + escapeHtml(modeBadgeText + "：" + (eff.badgeText || eff.periodLabel)) + '</span>' +
+              (eff.countdownText ? '<span class="countdown-sticker-badge">⏳ ' + escapeHtml(eff.countdownText) + '</span>' : '') +
+              (isCustomScope ? '<span class="custom-scope-badge">✏️ 已自訂範圍（共 ' + effUnitCount + ' 單元）</span>' : '') +
               '<span class="stage-pill">' + escapeHtml(profile.avatar + " " + profile.nickname + "｜" + shortenSchoolName(profile.schoolName) + " " + gradeSem) + '</span>' +
             '</div>' +
             '<h2 class="quiz-hub-title">📝 線上段考刷題中心（免登入・自動記錄・錯題入庫）</h2>' +
-            '<p class="quiz-hub-desc">本階段已整合 <strong>' + (summary.totalQuestions || 0) + ' 題</strong>互動考卷｜累計已作答 <strong>' + (summary.attemptedQuestions || 0) + ' 題</strong>｜已攻克 <strong>' + (summary.masteredQuestions || 0) + ' 題</strong>｜待複習錯題 <strong>' + (summary.wrongPendingCount || 0) + ' 題</strong></p>' +
+            '<p class="quiz-hub-desc">本階段已整合 <strong>' + (summary.totalQuestions || 0) + ' 題</strong>互動考卷（涵蓋 ' + effUnitCount + ' 個單元）｜累計已作答 <strong>' + (summary.attemptedQuestions || 0) + ' 題</strong>｜已攻克 <strong>' + (summary.masteredQuestions || 0) + ' 題</strong>｜待複習錯題 <strong>' + (summary.wrongPendingCount || 0) + ' 題</strong></p>' +
           '</div>' +
         '</div>' +
+
+        quickPeriodBarHtml +
 
         '<div class="quiz-hub-controls">' +
           '<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">' +
@@ -2197,8 +2334,9 @@
       return '<option value="' + m + '"' + (Number(profile.weekendMinutes) === m ? " selected" : "") + '>每日約 ' + m + ' 分鐘</option>';
     }).join("");
 
+    var planEffPeriod = (getEffectiveExamInfo(profile).examPeriod) || profile.currentExamPeriod;
     var examOptionsHtml = examPeriods.map(function (ep) {
-      return '<option value="' + escapeHtml(ep.id) + '"' + (profile.currentExamPeriod === ep.id ? " selected" : "") + '>' + escapeHtml(ep.name) + '</option>';
+      return '<option value="' + escapeHtml(ep.id) + '"' + (planEffPeriod === ep.id ? " selected" : "") + '>' + escapeHtml(ep.name) + '</option>';
     }).join("");
 
     var priorityPillsHtml = subjects.map(function (s) {
@@ -2588,6 +2726,67 @@
     var presets = getSchoolPresets();
     var examPeriods = getExamPeriodsForStage(profile.stage);
     var helperBlocks = renderPortalsAndOpenIdHtml();
+    var effInfo = getEffectiveExamInfo(profile);
+    var curExamMode = profile.examMode === "manual" ? "manual" : "auto";
+    var examDates = (profile.examDates && typeof profile.examDates === "object")
+      ? profile.examDates
+      : { exam1: "", exam2: "", exam3: "" };
+    var isEsStage = profile.stage === "es";
+
+    var dateInputsHtml = examPeriods.map(function (ep) {
+      var val = examDates[ep.id] || "";
+      var labelTxt = ep.id === "exam1"
+        ? (isEsStage ? "📅 期中評量日期" : "📅 第一次段考日期")
+        : (ep.id === "exam2"
+          ? (isEsStage ? "📅 期末評量日期" : "📅 第二次段考日期")
+          : "📅 第三次段考／期末日期");
+      return (
+        '<div class="form-field">' +
+          '<label for="set-exam-date-' + escapeHtml(ep.id) + '">' + escapeHtml(labelTxt) + '</label>' +
+          '<input type="date" id="set-exam-date-' + escapeHtml(ep.id) + '" class="form-control" value="' + escapeHtml(val) + '" />' +
+        '</div>'
+      );
+    }).join("");
+
+    var examCalendarCardHtml =
+      '<div class="settings-card" id="settings-exam-calendar-card">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.35rem;">' +
+          '<h3 style="margin:0;">📅 段考行事曆與判斷模式</h3>' +
+          '<span class="auto-stage-badge">' + escapeHtml(formatModeBadgeLabel(effInfo) + "：" + (effInfo.shortName || effInfo.periodLabel)) + '</span>' +
+        '</div>' +
+        '<p class="settings-desc">設定學校實際段考日期後，系統會自動顯示倒數天數，並在考完隔天自動切換到下一段！也可以隨時自訂本次段考範圍。</p>' +
+
+        '<div class="exam-mode-radio-grid" role="radiogroup" aria-label="段考階段判斷模式">' +
+          '<label class="exam-mode-card ' + (curExamMode === "auto" ? "is-selected" : "") + '">' +
+            '<input type="radio" name="set-exam-mode" value="auto"' + (curExamMode === "auto" ? " checked" : "") + ' />' +
+            '<span>' +
+              '<span class="exam-mode-card-title">🤖 自動判斷（推薦）</span>' +
+              '<span class="exam-mode-card-desc">優先依下方自訂段考日期；未填日期則依台灣學期行事曆自動推進</span>' +
+            '</span>' +
+          '</label>' +
+          '<label class="exam-mode-card ' + (curExamMode === "manual" ? "is-selected" : "") + '">' +
+            '<input type="radio" name="set-exam-mode" value="manual"' + (curExamMode === "manual" ? " checked" : "") + ' />' +
+            '<span>' +
+              '<span class="exam-mode-card-title">📌 手動鎖定目前段考階段</span>' +
+              '<span class="exam-mode-card-desc">強制鎖定在下方「目前段考進度」選定的區間，不隨日期自動更換</span>' +
+            '</span>' +
+          '</label>' +
+        '</div>' +
+
+        '<div class="exam-dates-grid ' + (isEsStage ? "es-two-cols" : "") + '">' +
+          dateInputsHtml +
+        '</div>' +
+
+        '<div class="exam-date-hint-bar">' +
+          '💡 <strong>自動換段機制：</strong>填入學校實際段考日，考完隔天自動切換下一段，並於首頁與開考中心顯示 <strong>⏳ 倒數天數</strong>！' +
+        '</div>' +
+
+        '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;">' +
+          '<button type="button" class="btn-primary" data-action="save-settings-dates-only">💾 儲存段考日期與模式</button>' +
+          '<button type="button" class="btn-outline-brand" data-action="open-scope-modal">🎯 自訂本次段考範圍（勾選單元）</button>' +
+          '<button type="button" class="btn-secondary" data-action="clear-exam-dates">🧹 清空日期改用預設行事曆</button>' +
+        '</div>' +
+      '</div>';
 
     var presetsHtml = presets.map(function (pr) {
       return (
@@ -2606,8 +2805,9 @@
       return '<option value="' + go.grade + '"' + (Number(profile.grade) === go.grade ? " selected" : "") + '>' + escapeHtml(go.label) + '</option>';
     }).join("");
 
+    var selectedExamInForm = (curExamMode === "manual" ? profile.currentExamPeriod : effInfo.examPeriod) || profile.currentExamPeriod;
     var examOptionsHtml = examPeriods.map(function (ep) {
-      return '<option value="' + escapeHtml(ep.id) + '"' + (profile.currentExamPeriod === ep.id ? " selected" : "") + '>' + escapeHtml(ep.name) + '</option>';
+      return '<option value="' + escapeHtml(ep.id) + '"' + (selectedExamInForm === ep.id ? " selected" : "") + '>' + escapeHtml(ep.name) + '</option>';
     }).join("");
 
     var editionsRowsHtml = subjects.map(function (subj) {
@@ -2632,6 +2832,7 @@
     container.innerHTML =
       '<div class="settings-layout">' +
         '<div>' +
+          examCalendarCardHtml +
           '<div class="settings-card">' +
             '<h3>⚡ 快速套用學校預設模板</h3>' +
             '<p class="settings-desc">點擊即可一鍵為目前身分（<strong>' + escapeHtml(profile.nickname) + '</strong>）套用公告之學校年級與各科教科書版本：</p>' +
@@ -2758,6 +2959,131 @@
     modal.classList.remove("hidden");
   }
 
+  function openScopeModal(overridePeriod) {
+    var modal = document.getElementById("modal-scope");
+    var body = document.getElementById("modal-scope-body");
+    if (!modal || !body || !window.StudyPlanner) return;
+
+    var profile = window.StudyPlanner.getActiveProfile();
+    var eff = getEffectiveExamInfo(profile);
+    var targetPeriod = overridePeriod || eff.examPeriod || profile.currentExamPeriod || "exam2";
+
+    var activeIds = getEffectiveUnitIdsList(profile, targetPeriod);
+    var selMap = {};
+    for (var i = 0; i < activeIds.length; i++) {
+      selMap[activeIds[i]] = true;
+    }
+
+    uiState.scopeModal = {
+      examPeriod: targetPeriod,
+      selectedMap: selMap
+    };
+
+    renderScopeModalBody();
+    modal.classList.remove("hidden");
+  }
+
+  function renderScopeModalBody() {
+    var body = document.getElementById("modal-scope-body");
+    var titleEl = document.getElementById("modal-scope-title");
+    if (!body || !window.StudyPlanner) return;
+
+    var profile = window.StudyPlanner.getActiveProfile();
+    var targetPeriod = uiState.scopeModal.examPeriod || getEffectiveExamInfo(profile).examPeriod || "exam2";
+    var examPeriods = getExamPeriodsForStage(profile.stage);
+    var periodMeta = examPeriods.find(function (ep) { return ep.id === targetPeriod; }) || { name: targetPeriod, shortName: targetPeriod };
+    var periodShortMap = {};
+    for (var p = 0; p < examPeriods.length; p++) {
+      periodShortMap[examPeriods[p].id] = examPeriods[p].shortName;
+    }
+
+    if (titleEl) {
+      titleEl.textContent = "🎯 自訂本次段考範圍（" + periodMeta.shortName + "｜" + profile.nickname + "）";
+    }
+
+    var allUnits = window.StudyPlanner.queryUnits(profile, {
+      subject: "all",
+      examPeriod: "all",
+      keyword: ""
+    });
+    var subjects = window.StudyPlanner.getSubjectsForProfile(profile);
+    var isCustomNow = isCustomScopeForPeriod(profile, targetPeriod);
+
+    var selectedCount = 0;
+    for (var uIdx = 0; uIdx < allUnits.length; uIdx++) {
+      if (uiState.scopeModal.selectedMap[allUnits[uIdx].id]) selectedCount++;
+    }
+
+    var groupsHtml = subjects.map(function (subj) {
+      var subjUnits = allUnits.filter(function (u) { return u.subject === subj.id; });
+      if (subjUnits.length === 0) return "";
+
+      var subjSelected = subjUnits.filter(function (u) { return Boolean(uiState.scopeModal.selectedMap[u.id]); }).length;
+
+      var rowsHtml = subjUnits.map(function (u) {
+        var isChecked = Boolean(uiState.scopeModal.selectedMap[u.id]);
+        var defShort = periodShortMap[u.examPeriod] || u.examPeriodShortName || u.examPeriod;
+        var isCrossPeriod = u.examPeriod !== targetPeriod;
+        var uQs = (window.QuizEngine && typeof window.QuizEngine.getAllQuestions === "function")
+          ? window.QuizEngine.getAllQuestions({ unitId: u.id })
+          : [];
+        var qCount = Array.isArray(uQs) ? uQs.length : 0;
+
+        return (
+          '<label class="scope-unit-check-row ' + (isChecked ? "is-checked" : "") + '">' +
+            '<input type="checkbox" data-scope-unit-check="' + escapeHtml(u.id) + '"' + (isChecked ? " checked" : "") + ' />' +
+            '<span class="scope-unit-info">' +
+              '<span class="scope-unit-title">' + escapeHtml(cleanTemplateResidue(u.displayTitle)) + '</span>' +
+              '<span class="scope-unit-meta">' +
+                '<span class="badge ' + (isCrossPeriod ? "badge-tier2" : "badge-exam") + '" style="padding:0.08rem 0.48rem;font-size:0.72rem;">原課綱：' + escapeHtml(defShort) + '</span>' +
+                (qCount > 0
+                  ? '<span class="badge badge-tier1" style="padding:0.08rem 0.48rem;font-size:0.72rem;">📝 預載 ' + qCount + ' 題</span>'
+                  : '<span class="badge badge-time" style="padding:0.08rem 0.48rem;font-size:0.72rem;">尚無預載題</span>') +
+              '</span>' +
+            '</span>' +
+          '</label>'
+        );
+      }).join("");
+
+      return (
+        '<div class="scope-subject-group" data-subject="' + escapeHtml(subj.id) + '">' +
+          '<div class="scope-subject-header">' +
+            '<span class="scope-subject-title">' + escapeHtml(subj.icon + " " + subj.name) + '</span>' +
+            '<span class="badge badge-exam">已勾選 ' + subjSelected + ' / ' + subjUnits.length + ' 單元</span>' +
+          '</div>' +
+          '<div class="scope-units-list">' + rowsHtml + '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    body.innerHTML =
+      '<div class="scope-modal-summary">' +
+        '<div>' +
+          '<strong style="font-size:0.95rem;">目前調整階段：' + escapeHtml(periodMeta.name) + '</strong>' +
+          '<div style="font-size:0.82rem;color:var(--text-secondary);">自由勾選學校本次實際要考的單元（支援跨段拉入或排除不考單元），套用後「找資源、開考中心、本週課表」將同步更新！</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">' +
+          '<span class="badge badge-tier3">已勾選 ' + selectedCount + ' / ' + allUnits.length + ' 單元</span>' +
+          (isCustomNow ? '<span class="custom-scope-badge">✏️ 目前為自訂範圍</span>' : '<span class="badge badge-tier1">課綱預設範圍</span>') +
+        '</div>' +
+      '</div>' +
+
+      '<div class="scope-modal-toolbar">' +
+        '<button type="button" class="btn-outline-brand" style="padding:0.4rem 0.85rem;font-size:0.82rem;" data-action="scope-reset-default">✨ 一鍵恢復課綱預設範圍</button>' +
+        '<button type="button" class="btn-secondary" style="padding:0.4rem 0.85rem;font-size:0.82rem;" data-action="scope-select-all">☑️ 全選本學期</button>' +
+        '<button type="button" class="btn-secondary" style="padding:0.4rem 0.85rem;font-size:0.82rem;" data-action="scope-clear-all">⬜ 清空勾選</button>' +
+      '</div>' +
+
+      '<div class="scope-groups-wrap">' +
+        (groupsHtml || '<p style="text-align:center;color:var(--text-muted);">目前學期無可勾選單元。</p>') +
+      '</div>' +
+
+      '<div class="scope-modal-footer">' +
+        '<button type="button" class="btn-secondary" data-close-modal="modal-scope">取消</button>' +
+        '<button type="button" class="btn-primary" data-action="scope-apply-save">✅ 套用自訂範圍（' + selectedCount + ' 單元）</button>' +
+      '</div>';
+  }
+
   function closeModal(modalId) {
     var modal = document.getElementById(modalId);
     if (modal) modal.classList.add("hidden");
@@ -2798,11 +3124,25 @@
     var gradeEl = document.getElementById("set-grade");
     var semEl = document.getElementById("set-semester");
     var examEl = document.getElementById("set-exam-period");
+    var modeRadio = document.querySelector('input[name="set-exam-mode"]:checked');
 
     var nextGrade = gradeEl ? Number(gradeEl.value) : profile.grade;
     var nextStage = nextGrade >= 7 ? "jh" : "es";
     var nextSemester = semEl ? Number(semEl.value) : profile.semester;
     var gradeOrSemChanged = (nextGrade !== Number(profile.grade)) || (nextSemester !== Number(profile.semester));
+    var nextExamMode = modeRadio ? modeRadio.value : (profile.examMode || "auto");
+
+    var date1El = document.getElementById("set-exam-date-exam1");
+    var date2El = document.getElementById("set-exam-date-exam2");
+    var date3El = document.getElementById("set-exam-date-exam3");
+    var prevDates = (profile.examDates && typeof profile.examDates === "object") ? profile.examDates : {};
+    var nextExamDates = {
+      exam1: date1El ? String(date1El.value || "").trim() : (prevDates.exam1 || ""),
+      exam2: date2El ? String(date2El.value || "").trim() : (prevDates.exam2 || ""),
+      exam3: nextStage === "es"
+        ? ""
+        : (date3El ? String(date3El.value || "").trim() : (prevDates.exam3 || ""))
+    };
 
     var editionsPatch = {};
     var editionSelects = document.querySelectorAll("select[data-setting-edition]");
@@ -2819,14 +3159,20 @@
       grade: nextGrade,
       semester: nextSemester,
       currentExamPeriod: examEl ? examEl.value : profile.currentExamPeriod,
+      examMode: nextExamMode,
+      examDates: nextExamDates,
       editions: editionsPatch
     });
 
+    var effAfter = getEffectiveExamInfo(updated);
+    if (effAfter && effAfter.examPeriod) {
+      uiState.filters.examPeriod = effAfter.examPeriod;
+    }
     syncFiltersWithProfile(updated, gradeOrSemChanged);
 
     if (shouldRegeneratePlan || gradeOrSemChanged) {
       window.StudyPlanner.generateWeeklyPlan(updated.id, {
-        examPeriod: updated.currentExamPeriod
+        examPeriod: (effAfter && effAfter.examPeriod) || updated.currentExamPeriod
       });
     }
 
@@ -2906,6 +3252,24 @@
         } else {
           renderQuizPanel();
         }
+        return;
+      }
+
+      // 6b. 線上段考開考中心：一鍵快速切換段考階段（一段/二段/三段 或 期中/期末）
+      var quickPeriodBtn = target.closest("[data-quick-exam-period]");
+      if (quickPeriodBtn) {
+        var nextPeriod = quickPeriodBtn.getAttribute("data-quick-exam-period");
+        var qpProf = window.StudyPlanner.getActiveProfile();
+        if (typeof window.StudyPlanner.setProfileExamPeriodQuick === "function") {
+          window.StudyPlanner.setProfileExamPeriodQuick(qpProf.id, nextPeriod, "manual");
+        } else {
+          window.StudyPlanner.updateProfile(qpProf.id, { examMode: "manual", currentExamPeriod: nextPeriod });
+        }
+        uiState.filters.examPeriod = nextPeriod;
+        renderAll();
+        var updatedP = window.StudyPlanner.getActiveProfile();
+        var nextEff = getEffectiveExamInfo(updatedP);
+        showToast("🎯 已切換開考範圍為「" + (nextEff.periodLabel || nextPeriod) + "」（手動鎖定）！");
         return;
       }
 
@@ -3317,6 +3681,28 @@
         return;
       }
 
+      // 彈窗 3：自訂本次段考範圍勾選單元
+      if (target.matches("input[data-scope-unit-check]")) {
+        var scUnitId = target.getAttribute("data-scope-unit-check");
+        if (target.checked) {
+          uiState.scopeModal.selectedMap[scUnitId] = true;
+        } else {
+          delete uiState.scopeModal.selectedMap[scUnitId];
+        }
+        renderScopeModalBody();
+        return;
+      }
+
+      // 設定頁：切換段考判斷模式卡片樣式高亮
+      if (target.matches('input[name="set-exam-mode"]')) {
+        var modeCards = document.querySelectorAll(".exam-mode-card");
+        for (var mc = 0; mc < modeCards.length; mc++) {
+          var rad = modeCards[mc].querySelector('input[name="set-exam-mode"]');
+          modeCards[mc].classList.toggle("is-selected", Boolean(rad && rad.checked));
+        }
+        return;
+      }
+
       // 匯入器科目／單元／來源變更
       if (target.id === "imp-subject") {
         uiState.importer.subject = target.value;
@@ -3418,6 +3804,7 @@
       if (e.key === "Escape") {
         closeModal("modal-lookup");
         closeModal("modal-backup");
+        closeModal("modal-scope");
         return;
       }
 
@@ -3476,8 +3863,123 @@
       return;
     }
 
+    if (action === "open-scope-modal") {
+      openScopeModal();
+      return;
+    }
+
     if (action === "goto-settings") {
       switchTab("settings");
+      return;
+    }
+
+    if (action === "goto-settings-dates") {
+      switchTab("settings");
+      setTimeout(function () {
+        var calCard = document.getElementById("settings-exam-calendar-card");
+        if (calCard && typeof calCard.scrollIntoView === "function") {
+          calCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 60);
+      return;
+    }
+
+    if (action === "switch-exam-auto") {
+      if (typeof window.StudyPlanner.setProfileExamPeriodQuick === "function") {
+        window.StudyPlanner.setProfileExamPeriodQuick(profile.id, null, "auto");
+      } else {
+        window.StudyPlanner.updateProfile(profile.id, { examMode: "auto" });
+      }
+      var refreshedAuto = window.StudyPlanner.getActiveProfile();
+      var autoEff = getEffectiveExamInfo(refreshedAuto);
+      uiState.filters.examPeriod = autoEff.examPeriod || refreshedAuto.currentExamPeriod;
+      renderAll();
+      showToast("🤖 已切回自動判斷模式（目前鎖定：" + (autoEff.periodLabel || autoEff.examPeriod) + "）！");
+      return;
+    }
+
+    if (action === "save-settings-dates-only") {
+      var savedCal = collectAndSaveSettingsForm(false);
+      var effCal = getEffectiveExamInfo(savedCal);
+      renderAll();
+      showToast("📅 已儲存段考日期與判斷模式！目前備戰：" + (effCal.periodLabel || effCal.examPeriod) + (effCal.countdownText ? "（" + effCal.countdownText + "）" : ""));
+      return;
+    }
+
+    if (action === "clear-exam-dates") {
+      var d1 = document.getElementById("set-exam-date-exam1");
+      var d2 = document.getElementById("set-exam-date-exam2");
+      var d3 = document.getElementById("set-exam-date-exam3");
+      if (d1) d1.value = "";
+      if (d2) d2.value = "";
+      if (d3) d3.value = "";
+      window.StudyPlanner.updateProfile(profile.id, {
+        examMode: "auto",
+        examDates: { exam1: "", exam2: "", exam3: "" }
+      });
+      var clearedProf = window.StudyPlanner.getActiveProfile();
+      var clearedEff = getEffectiveExamInfo(clearedProf);
+      uiState.filters.examPeriod = clearedEff.examPeriod || clearedProf.currentExamPeriod;
+      renderAll();
+      showToast("🧹 已清空自訂段考日期，改用台灣學期預設行事曆自動判斷！");
+      return;
+    }
+
+    // 彈窗 3：🎯 自訂本次段考範圍操作
+    if (action === "scope-reset-default") {
+      var rstPeriod = uiState.scopeModal.examPeriod || getEffectiveExamInfo(profile).examPeriod;
+      if (typeof window.StudyPlanner.resetCustomExamScope === "function") {
+        window.StudyPlanner.resetCustomExamScope(profile.id, rstPeriod);
+      }
+      var updatedAfterReset = window.StudyPlanner.getActiveProfile();
+      var defIds = getEffectiveUnitIdsList(updatedAfterReset, rstPeriod);
+      var nextMap = {};
+      for (var ri = 0; ri < defIds.length; ri++) {
+        nextMap[defIds[ri]] = true;
+      }
+      uiState.scopeModal.selectedMap = nextMap;
+      window.StudyPlanner.generateWeeklyPlan(updatedAfterReset.id, { examPeriod: rstPeriod });
+      renderScopeModalBody();
+      renderAll();
+      showToast("✨ 已恢復課綱預設段考範圍！");
+      return;
+    }
+
+    if (action === "scope-select-all") {
+      var allSemUnits = window.StudyPlanner.queryUnits(profile, { subject: "all", examPeriod: "all", keyword: "" });
+      var allMap = {};
+      for (var ai = 0; ai < allSemUnits.length; ai++) {
+        allMap[allSemUnits[ai].id] = true;
+      }
+      uiState.scopeModal.selectedMap = allMap;
+      renderScopeModalBody();
+      return;
+    }
+
+    if (action === "scope-clear-all") {
+      uiState.scopeModal.selectedMap = {};
+      renderScopeModalBody();
+      return;
+    }
+
+    if (action === "scope-apply-save") {
+      var savePeriod = uiState.scopeModal.examPeriod || getEffectiveExamInfo(profile).examPeriod;
+      var chosenIds = Object.keys(uiState.scopeModal.selectedMap).filter(function (k) {
+        return Boolean(uiState.scopeModal.selectedMap[k]);
+      });
+      if (chosenIds.length === 0) {
+        showToast("⚠️ 請至少勾選 1 個要考的單元，或點「一鍵恢復課綱預設範圍」！ ");
+        return;
+      }
+      if (typeof window.StudyPlanner.setCustomExamScope === "function") {
+        window.StudyPlanner.setCustomExamScope(profile.id, savePeriod, chosenIds);
+      }
+      var afterScopeProf = window.StudyPlanner.getActiveProfile();
+      uiState.filters.examPeriod = savePeriod;
+      window.StudyPlanner.generateWeeklyPlan(afterScopeProf.id, { examPeriod: savePeriod });
+      closeModal("modal-scope");
+      renderAll();
+      showToast("✅ 已套用自訂段考範圍（共 " + chosenIds.length + " 個單元），找資源・題庫中心・本週課表已同步更新！");
       return;
     }
 

@@ -89,8 +89,28 @@
 
 ---
 
-## 五、 簽核結論
+## 五、 第四階段功能與實機驗收紀錄（功能 A 自訂段考日期倒數 ＋ 功能 B 快速切段與自訂範圍 ＋ 功能 C 雙學制全題庫擴充）
 
-本專案第一至第三階段所有模組（`data/curriculum.js`、`data/resources.js`、`data/exam_bank_jh.js`、`data/exam_bank_es.js`、`data/exam_bank_custom.js`、`scripts/auto_exam_pipeline.py`、`js/exam_importer.js`、`js/planner.js`、`js/quiz_engine.js`、`index.html`、`css/styles.css`、`js/app.js`）整合完整、資料零缺漏、核心刷題／錯題／弱點分析與考卷匯入管線全數實機驗證通過，跨裝置排版與深淺色對比度皆達高標準，所有回報之 Defect 已全數修正並複測關閉。
+- **第四階段驗收結果**：✅ **全數通過（PASS — 靜態語法 9/9 ＋ 完整題庫 240 題／44 單元速讀卡 ＋ Node E2E 全綠燈 ＋ Playwright 實機瀏覽器 45/45 項零缺陷全過）**
+- **驗收時間**：2026-12-01（Phase 4 Features A + B + C 完整升級版）
+- **獨立品管檢查員**：`qa-verifier`
+- **測試環境**：Node.js v24.18.0、Python `ThreadingHTTPServer` ＠ `http://127.0.0.1:8765/`、Playwright Chromium Headless（桌面 `1280×900` 淺／深雙色模式 ＋ 手機 `375×812`）
 
-**最終品管簽核**：✅ **APPROVED（第一階段 40/40 ＋ 第二階段 25/25 ＋ 第三階段靜態／引擎／Playwright 64/64 實機驗收全數通過，准予結案交付）**
+### 1. 第四階段驗收項目總表
+
+| 編號 | 第四階段驗收項目 | 實測數據與結果 | 狀態 |
+| :--- | :--- | :--- | :---: |
+| V4-1 | **全專案 `.js` 靜態語法與完整題庫一致性（功能 C）** | 全部 9 支 `.js` 檔 `node -c` 零錯誤。`EXAM_BANK_JH` 共 **120 題**（`exam2` 11 單元 60 題 ＋ `exam3` 10 單元 60 題，各涵蓋 5 科）＋ **21 份** `studyNotes`；`EXAM_BANK_ES` 共 **120 題**（`exam1` 12 單元 60 題 ＋ `exam2` 11 單元 60 題，各涵蓋 5 科）＋ **23 份** `studyNotes`。全庫 **240 題／44 份速讀卡** 100% 對齊 `CURRICULUM_DATA.units`（科目與 `examPeriod` 一致）、4 選項無前綴、`answerIndex` 0–3、詳解完整、零重複 ID、零本機絕對路徑、零 `exam.naer.edu.tw` | ✅ PASS |
+| V4-2 | **自訂學校段考日期、自動換段與倒數天數（功能 A）** | 於設定頁 `#settings-exam-calendar-card` 設定左營國中 `examMode = "auto"`、`exam2 = "2026-11-27"`、`exam3 = "2027-01-15"` 並儲存：於 2026-12-01 全站自動推進至「第三次段考（`exam3`）」，「依進度找資源」橫幅與「線上段考中心」同步顯示 `🤖 依自訂日期自動鎖定`、`⏳ 倒數 45 天`、`60 題`；手動鎖定可覆蓋自動推算、點「🔄 切回自動判斷」恢復 `exam3` 倒數 45 天；清空日期立即退回行事曆預設 `exam2` | ✅ PASS |
+| V4-3 | **開考中心一鍵快速切段與三段實機開考（功能 B + C）** | 於國中姊姊開考中心點擊「三段」膠囊鈕，5 科 Bento 題數卡立即切換為 `exam3` 共 60 題（各科 12 題），點選數學單科測驗確認實機載入 `exam3` 數學題目（`jh-7-1-math-u3/u3b`）並可正常作答 | ✅ PASS |
+| V4-4 | **「🎯 自訂本次段考範圍」跨段勾選彈窗與全站連動（功能 B）** | 開啟 `#modal-scope` 彈窗，於二段範圍額外勾選跨段三段數學單元 `jh-7-1-math-u3`（+6 題）並套用：開考中心與依進度找資源同步顯示 `✏️ 已自訂範圍（共 12 單元）`、總題數由 `60` 即時更新為 `66`（導覽徽章同步 `66`）、找資源清單出現該跨段單元；點「✨ 一鍵恢復課綱預設範圍」後立即還原為 `60` 題並移除自訂標籤；JSON 匯出／匯入完整保存與還原 `examDates` 與 `customExamScopes` | ✅ PASS |
+| V4-5 | **國小妹妹（勝利國小）期中／期末雙評量完整驗證（功能 B + C）** | 切換至國小妹妹，驗證 `期末 (exam2)` 顯示 5 科 60 題；一鍵切至 `期中 (exam1)` 立即顯示 5 科 60 題，「依進度找資源」正確列出 `12` 個期中單元且展開「⚡ 免登入速讀重點卡」顯示完整重點與公開連結 | ✅ PASS |
+| V4-6 | **跨裝置 1280px／375px、深淺色對比與零錯誤回歸** | Console Errors `0`、Page Exceptions `0`、HTTP ≥400 錯誤 `0`、Network Failures `0`；深色模式設定卡與內文對比度 `16.71–18.47:1`；桌機 `1280×900` 全 5 分頁與手機 `375×812` 全 5 分頁＋開考中心快速切段列＋設定頁日期表單＋`#modal-scope` 彈窗（`dlg_right=359px`）皆達成 `docScrollWidth === bodyScrollWidth === 375` 零橫向溢位 | ✅ PASS |
+
+---
+
+## 六、 簽核結論
+
+本專案第一至第四階段所有模組（`data/curriculum.js`、`data/resources.js`、`data/exam_bank_jh.js`、`data/exam_bank_es.js`、`data/exam_bank_custom.js`、`scripts/auto_exam_pipeline.py`、`js/exam_importer.js`、`js/planner.js`、`js/quiz_engine.js`、`index.html`、`css/styles.css`、`js/app.js`）整合完整、雙學制段考題庫擴充至 **240 題／44 份免登入速讀卡**，功能 A（自訂段考日期＋隔天自動換段＋倒數天數）、功能 B（開考中心一鍵切段＋跨段自訂考試範圍彈窗）、功能 C（國中二／三段與國小期中／期末全覆蓋）皆經 Node E2E 與 Playwright 實機瀏覽器零缺陷通過。
+
+**最終品管簽核**：✅ **APPROVED（第一階段 40/40 ＋ 第二階段 25/25 ＋ 第三階段 64/64 ＋ 第四階段 45/45 實機驗收全數通過，准予結案交付）**

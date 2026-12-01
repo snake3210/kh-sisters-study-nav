@@ -4000,3 +4000,394 @@ textarea:focus-visible {
     display: none;
   }
 }
+
+
+/* ==========================================================================
+   V3 功能 A + B 樣式：自訂段考日期倒數、開考中心快速切段、自訂段考範圍彈窗
+   ========================================================================== */
+
+/* 倒數天數與自訂範圍貼紙徽章 */
+.countdown-sticker-badge {
+  font-family: var(--font-display);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.72rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #ff477e 0%, #ff7b00 100%);
+  color: #ffffff;
+  border: 2px solid #18143b;
+  box-shadow: 0 2px 0 #18143b;
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+.custom-scope-badge {
+  font-family: var(--font-display);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.68rem;
+  border-radius: var(--radius-pill);
+  background: #dbeafe;
+  color: #1e3a8a;
+  border: 2px solid #1d4ed8;
+  box-shadow: 0 2px 0 #1d4ed8;
+  font-size: 0.76rem;
+  font-weight: 900;
+}
+
+[data-color-mode="dark"] .custom-scope-badge {
+  background: rgba(59, 130, 246, 0.28);
+  color: #bfdbfe;
+  border-color: #60a5fa;
+  box-shadow: 0 2px 0 #1d4ed8;
+}
+
+/* 開考中心：快速切換段考階段列 */
+.quick-period-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin: 0.85rem 0 0.9rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 2.5px solid var(--sticker-ink);
+  box-shadow: 0 3px 0 var(--sticker-ink);
+}
+
+.quick-period-pills-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.quick-period-pill {
+  font-family: var(--font-display);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-alt);
+  border: 2px solid var(--sticker-ink);
+  box-shadow: 0 2px 0 var(--sticker-ink);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 900;
+  transition: transform var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.quick-period-pill:hover:not(.active) {
+  background: var(--brand-soft);
+  transform: translateY(-2px);
+}
+
+.quick-period-pill.active {
+  background: var(--brand-btn-gradient);
+  color: #ffffff;
+  box-shadow: 0 3px 0 var(--sticker-ink);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+.quick-period-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--sticker-ink);
+}
+
+.quick-period-reset-btn {
+  font-family: var(--font-display);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0.42rem 0.88rem;
+  border-radius: var(--radius-pill);
+  background: #fef08a;
+  color: #18143b;
+  border: 2px solid #18143b;
+  box-shadow: 0 2px 0 #18143b;
+  font-size: 0.82rem;
+  font-weight: 900;
+  transition: transform var(--transition-fast);
+}
+
+.quick-period-reset-btn:hover {
+  background: #fde047;
+  transform: translateY(-2px);
+}
+
+.quick-period-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* 設定頁：段考行事曆與判斷模式卡片 */
+.exam-mode-radio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.exam-mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.85rem 0.95rem;
+  min-height: 54px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-alt);
+  border: 2.5px solid var(--border-subtle);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
+}
+
+.exam-mode-card:hover {
+  border-color: var(--sticker-ink);
+  transform: translateY(-1px);
+}
+
+.exam-mode-card.is-selected {
+  background: var(--brand-soft);
+  border-color: var(--sticker-ink);
+  box-shadow: 0 3px 0 var(--sticker-ink);
+}
+
+.exam-mode-card input[type="radio"] {
+  margin-top: 0.22rem;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand-primary);
+  flex-shrink: 0;
+}
+
+.exam-mode-card-title {
+  font-family: var(--font-display);
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  margin-bottom: 0.15rem;
+}
+
+.exam-mode-card-desc {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.exam-dates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 0.95rem;
+}
+
+.exam-dates-grid.es-two-cols {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.exam-date-hint-bar {
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--tier3-bg);
+  border: 2px solid var(--tier3-border);
+  color: var(--tier3-text);
+  font-size: 0.83rem;
+  font-weight: 700;
+  margin-bottom: 0.9rem;
+}
+
+/* 彈窗 3：🎯 自訂本次段考範圍 (#modal-scope) */
+.modal-dialog-wide {
+  max-width: 780px;
+}
+
+.scope-modal-summary {
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  border: 2px solid var(--sticker-ink);
+  margin-bottom: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.scope-modal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.scope-groups-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  max-height: 48vh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.scope-subject-group {
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-alt);
+  border: 2px solid var(--sticker-ink);
+  border-top: 6px solid var(--subj-accent, var(--brand-primary));
+  padding: 0.8rem 0.95rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.scope-subject-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+
+.scope-subject-title {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.scope-units-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.scope-unit-check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 48px;
+  padding: 0.55rem 0.78rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 2px solid var(--border-subtle);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.scope-unit-check-row:hover {
+  border-color: var(--sticker-ink);
+}
+
+.scope-unit-check-row.is-checked {
+  background: var(--subj-soft, var(--brand-soft));
+  border-color: var(--subj-accent, var(--sticker-ink));
+}
+
+.scope-unit-check-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--brand-primary);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.scope-unit-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.scope-unit-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.scope-unit-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.scope-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding-top: 0.85rem;
+  border-top: 2px dashed var(--border-subtle);
+}
+
+/* V3 響應式斷點（375px 手機零橫向溢位） */
+@media (max-width: 767px) {
+  .exam-mode-radio-grid,
+  .exam-dates-grid,
+  .exam-dates-grid.es-two-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quick-period-bar {
+    padding: 0.68rem 0.78rem;
+  }
+
+  .quick-period-tools {
+    width: 100%;
+  }
+
+  .quick-period-tools .btn-outline-brand,
+  .quick-period-tools .btn-secondary {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .modal-dialog,
+  .modal-dialog-wide {
+    padding: 1.1rem 0.95rem;
+    max-width: 100%;
+  }
+
+  .scope-modal-toolbar .btn-secondary,
+  .scope-modal-toolbar .btn-outline-brand {
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .scope-modal-footer {
+    justify-content: stretch;
+  }
+
+  .scope-modal-footer .btn-primary,
+  .scope-modal-footer .btn-secondary {
+    flex: 1 1 auto;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
