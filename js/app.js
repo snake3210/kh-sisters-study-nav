@@ -3914,9 +3914,12 @@
     if (action === "download-qr-png") {
       var svgEl = document.getElementById("site-qr-svg");
       if (!svgEl) return;
+      var svgClone = svgEl.cloneNode(true);
+      svgClone.setAttribute("width", "512");
+      svgClone.setAttribute("height", "512");
       var svgStr = (typeof XMLSerializer !== "undefined")
-        ? new XMLSerializer().serializeToString(svgEl)
-        : svgEl.outerHTML;
+        ? new XMLSerializer().serializeToString(svgClone)
+        : svgClone.outerHTML;
       var svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
       var svgUrl = URL.createObjectURL(svgBlob);
       var img = new Image();
