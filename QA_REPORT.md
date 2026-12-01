@@ -60,8 +60,37 @@
 
 ---
 
-## 四、 簽核結論
+## 四、 第三階段功能與全端實機驗收紀錄（自動偵測段考階段・免登入速讀重點・互動段考資料庫）
 
-本專案四大模組（`data/curriculum.js`、`data/resources.js`、`js/planner.js` 與第二階段多巴胺遊戲闖關視覺升級版 `index.html` / `css/styles.css` / `js/app.js`）整合完整、功能穩定、跨裝置排版與視覺美學品質均高標準達標，無任何阻斷性或視覺缺陷。
+- **第三階段驗收結果**：✅ **全數通過（PASS — 靜態語法 9/9 ＋ 題庫一致性 120 題／22 單元 ＋ Python 管線 100% ＋ Node 核心引擎 E2E ＋ Playwright 實機瀏覽器 64/64 項全綠燈）**
+- **驗收時間**：2026-12-01（Phase 3 自動化預載重點 ＋ 線上段考刷題與弱點資料庫升級版）
+- **獨立品管檢查員**：`qa-verifier`
+- **測試環境**：Node.js v24.18.0、Python 3、`http.server` ＠ `http://127.0.0.1:8765/`、Playwright Chromium Headless（桌面 `1280×900` 淺／深雙色模式 ＋ 手機 `375×812`）
 
-**最終品管簽核**：✅ **APPROVED（第一階段 40/40 ＋ 第二階段 25/25 驗收全數通過，准予結案交付）**
+### 1. 第三階段驗收項目總表
+
+| 編號 | 第三階段驗收項目 | 實測數據與結果 | 狀態 |
+| :--- | :--- | :--- | :---: |
+| V3-1 | **全專案 `.js` 靜態語法驗證** | 全部 9 支檔案（`data/curriculum.js`, `data/resources.js`, `data/exam_bank_jh.js`, `data/exam_bank_es.js`, `data/exam_bank_custom.js`, `js/exam_importer.js`, `js/planner.js`, `js/quiz_engine.js`, `js/app.js`）執行 `node -c` 全數零錯誤通過 | ✅ PASS |
+| V3-2 | **雙學制段考題庫與免登入重點卡資料一致性** | `EXAM_BANK_JH`（左營國中・國一上二段）`60` 題、5 科、`11/11` `exam2` 單元、`11` 份 `studyNotes`；`EXAM_BANK_ES`（勝利國小・小五上期末）`60` 題、5 科、`11/11` `exam2` 單元、`11` 份 `studyNotes`。每題 `unitId` 皆存在於 `CURRICULUM_DATA.units` 且科目一致、`options.length === 4`（無 `(A)` 前綴）、`answerIndex` 為 `0–3`、`explanation` 非空、全庫零重複 `id`、全專案零本機絕對路徑（`C:\`/`F:\`/`Users\`）、零已停用 `exam.naer.edu.tw` 舊網址 | ✅ PASS |
+| V3-3 | **自動化考卷管線 CLI（Python）** | `python scripts/auto_exam_pipeline.py --detect`（2026-12-01 精準偵測 `115上` `jh: exam2` 與 `es: exam2`，輸出合法公開題庫入口 Tcool / StudyArk）與 `--self-test`（17 組日期邊界＋3 份真實段考樣本解析＋安全閘道偵測＋去重合併）皆以 exit code `0` 通過，Windows UTF-8 零編碼錯誤 | ✅ PASS |
+| V3-4 | **核心引擎端對端測試（Node E2E）** | 完整驗證 `QuizEngine.detectCurrentExamPeriod`（2026-12-01 回傳 `exam2`）、`startSession`、`recordAnswer`（答錯即時寫入錯題庫並聯動 `StudyPlanner` 待加強單元；連對 2 次自動標記 `mastered: true`）、`finishSession`、`getAnalytics`、`ExamImporter.parseRawText`（`jh`/`es` 示範卷 3/3 題完整解析）、`StudyPlanner.addUnitToWeeklyPlanSmart`、`exportDataJSON`/`importDataJSON`（完整同步 `quizDb`）全數連通通過 | ✅ PASS |
+| V3-5 | **瀏覽器零錯誤與雙身分自動預載** | 實機啟動 `http://127.0.0.1:8765/`：Console Errors `0`、Page Exceptions `0`、HTTP ≥400 資源錯誤 `0`、Network Failures `0`。國中姊姊（左營國中）與國小妹妹（勝利國小）皆自動鎖定 `exam2`、顯示預載 `60 題`、點擊即可展開「⚡ 免登入速讀重點卡」（含核心重點、公式口訣、陷阱提醒與 `https://` 免登入公開資源） | ✅ PASS |
+| V3-6 | **站內刷題、詳解、弱點分析與錯題閉環實測** | 實機開啟單元測驗（`jh-7-1-math-u2` 共 6 題），實測 1 錯 5 對：答錯即時顯示「答錯了」＋詳細解題步驟＋陷阱提醒並自動收錄錯題庫；答對觸發撒花與正向回饋；交卷成績單正確顯示 `83 分`（`5/6`）與「一鍵重練本次錯題」；「③ 學習分析與弱點雷達」KPI 即時更新（`1 次`／`6 題`／`83%`／`1 題待攻克`）且「排入本週計畫」按鈕正常運作；「⚡ 錯題資料庫」完整列出該錯題（誤選 vs 正解、詳細解析、陷阱提醒與心得欄） | ✅ PASS |
+| V3-7 | **考卷文字匯入器實機全流程** | 進入「④ 考卷文字匯入器」➔ 點選「✨ 載入示範考卷」➔ 即時解析預覽 `成功辨識 3 題（含解答 3 題）` ➔ 點選「確認寫入題庫」➔ 成功寫入 `3 題` 且導覽列預載題數徽章即時由 `60` 更新為 `63` | ✅ PASS |
+| V3-8 | **跨裝置 1280px／375px 與深淺雙模式視覺驗收** | 淺色模式對比度 `15.25–17.47:1`、深色夜光模式對比度 `15.02–18.47:1`（全數遠高於 WCAG AA 4.5:1）；桌機 `1280×900` 全 5 分頁 `scrollWidth === 1280`；手機 `375×812` 全 5 分頁與線上段考子視圖（開考中心／測驗室／弱點分析／文字匯入器）皆 `docScrollWidth === 375` 且 `bodyScrollWidth === 375` 零橫向溢位；手機底欄 5 分頁按鈕高度均為 `48px`（≥44px）且完整落於視窗內 | ✅ PASS |
+
+### 2. 本階段 QA 回報與修正追蹤（Defect Closure Log）
+
+| 編號 | 發現問題 | 負責模組 | 修正與複測結果 |
+| :--- | :--- | :--- | :--- |
+| D3-1 | 手機版 `375px` 檢視「④ 考卷文字匯入器」時，`<select id="imp-unit">` 長選項撐寬單欄 Grid，造成 `.importer-card` 寬達 `530px`（`body.scrollWidth = 542px`）右側遭裁切 | `css/styles.css`（`@ui-builder`） | 已全面改為 `minmax(0, 1fr)` 並為 `.importer-card`、`.form-field`、`.form-control` 加上 `min-width: 0; max-width: 100%; width: 100%`；複測 `375×812` `docScrollWidth === 375`、`bodyScrollWidth === 375` 且視覺截圖完整無裁切（✅ CLOSED） |
+| D3-2 | `scripts/auto_exam_pipeline.py` `--detect` 輸出之 `recommendedPublicPortals` 仍殘留已停用舊網址 `exam.naer.edu.tw` | `scripts/auto_exam_pipeline.py`（`@pipeline-builder`） | 已改為 Tcool 題庫網（`https://www.tcool.cc/`）與學習方舟 StudyArk（`https://www.studyark.org/`）；複測 `--detect`、`--self-test` 與全專案掃描零殘留（✅ CLOSED） |
+
+---
+
+## 五、 簽核結論
+
+本專案第一至第三階段所有模組（`data/curriculum.js`、`data/resources.js`、`data/exam_bank_jh.js`、`data/exam_bank_es.js`、`data/exam_bank_custom.js`、`scripts/auto_exam_pipeline.py`、`js/exam_importer.js`、`js/planner.js`、`js/quiz_engine.js`、`index.html`、`css/styles.css`、`js/app.js`）整合完整、資料零缺漏、核心刷題／錯題／弱點分析與考卷匯入管線全數實機驗證通過，跨裝置排版與深淺色對比度皆達高標準，所有回報之 Defect 已全數修正並複測關閉。
+
+**最終品管簽核**：✅ **APPROVED（第一階段 40/40 ＋ 第二階段 25/25 ＋ 第三階段靜態／引擎／Playwright 64/64 實機驗收全數通過，准予結案交付）**

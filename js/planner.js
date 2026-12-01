@@ -469,7 +469,26 @@
   // 預設雙人檔案建構與正規化 (Profiles & Normalization)
   // =========================================================================
 
+  function detectDefaultExamPeriodForStage(stage) {
+    try {
+      if (root && root.QuizEngine && typeof root.QuizEngine.detectCurrentExamPeriod === "function") {
+        var detected = root.QuizEngine.detectCurrentExamPeriod(stage);
+        if (detected && typeof detected.examPeriod === "string" && detected.examPeriod) {
+          if (stage === "es" && detected.examPeriod === "exam3") {
+            return "exam2";
+          }
+          return detected.examPeriod;
+        }
+      }
+    } catch (e) {
+      // 忽略偵測例外，退回預設 exam2
+    }
+    return "exam2";
+  }
+
   function createDefaultProfiles() {
+    var jhDefaultPeriod = detectDefaultExamPeriodForStage("jh");
+    var esDefaultPeriod = detectDefaultExamPeriodForStage("es");
     return [
       {
         id: "sister-jh",
@@ -482,7 +501,7 @@
         stage: "jh",
         grade: 7,
         semester: 1,
-        currentExamPeriod: "exam2",
+        currentExamPeriod: jhDefaultPeriod,
         editions: {
           chinese: "hanlin",
           english: "hanlin",
@@ -506,7 +525,7 @@
         stage: "es",
         grade: 5,
         semester: 1,
-        currentExamPeriod: "exam2",
+        currentExamPeriod: esDefaultPeriod,
         editions: {
           chinese: "kangxuan",
           math: "hanlin",
@@ -1883,6 +1902,85 @@
   }
 
   /**
+   * 11b. 智慧排入弱點單元至「今日（若有空檔）或本週負荷最低日」之練習計畫（供分析儀表板一鍵呼叫）
+   */
+  function addUnitToWeeklyPlanSmart(profileId, unitId, stepType) {
+    ensureInitialized();
+    var id = profileId || state.activeProfileId;
+    var profile = findProfileByIdInternal(id) || state.profiles[0];
+
+    if (!state.weeklyPlans[profile.id] || !Array.isArray(state.weeklyPlans[profile.id].days) || state.weeklyPlans[profile.id].days.length !== 7) {
+      state.weeklyPlans[profile.id] = buildWeeklyPlanForProfile(profile);
+    }
+
+    var plan = state.weeklyPlans[profile.id];
+    var todayIdx = getTodayDayIndex();
+
+    function getDayLoad(dayObj) {
+      var tasks = Array.isArray(dayObj.tasks) ? dayObj.tasks : [];
+      var used = 0;
+      var hasSameUnit = false;
+      for (var t = 0; t < tasks.length; t++) {
+        used += clampNumber(tasks[t].minutes, 5, 180, 15);
+        if (tasks[t].unitId === unitId) {
+          hasSameUnit = true;
+        }
+      }
+      return {
+        usedMinutes: used,
+        taskCount: tasks.length,
+        hasSameUnit: hasSameUnit,
+        remainingMinutes: (dayObj.targetMinutes || 30) - used
+      };
+    }
+
+    var todayLoad = getDayLoad(plan.days[todayIdx]);
+    var bestDayIdx = todayIdx;
+
+    // 若今日尚未排入該單元且仍有時間餘裕（未達當日目標且任務數 < 3），優先排入今日
+    if (!todayLoad.hasSameUnit && todayLoad.remainingMinutes >= 10 && todayLoad.taskCount < 3) {
+      bestDayIdx = todayIdx;
+    } else {
+      // 否則在 7 天中挑選負荷最低（優先排除已含同單元之日期，依已用分鐘數、任務數、距今日天數排序）
+      var candidates = [];
+      for (var offset = 0; offset < 7; offset++) {
+        var idx = (todayIdx + offset) % 7;
+        var load = getDayLoad(plan.days[idx]);
+        candidates.push({
+          dayIndex: idx,
+          offset: offset,
+          hasSameUnit: load.hasSameUnit ? 1 : 0,
+          usedMinutes: load.usedMinutes,
+          taskCount: load.taskCount
+        });
+      }
+      candidates.sort(function (a, b) {
+        if (a.hasSameUnit !== b.hasSameUnit) return a.hasSameUnit - b.hasSameUnit;
+        if (a.usedMinutes !== b.usedMinutes) return a.usedMinutes - b.usedMinutes;
+        if (a.taskCount !== b.taskCount) return a.taskCount - b.taskCount;
+        return a.offset - b.offset;
+      });
+      bestDayIdx = candidates[0].dayIndex;
+    }
+
+    var res = addCustomTaskToPlan(profile.id, bestDayIdx, unitId, stepType || "review");
+    if (!res || !res.ok) {
+      return res;
+    }
+
+    // 標記為弱點強化優先任務並存檔
+    var dayTasks = state.weeklyPlans[profile.id].days[bestDayIdx].tasks;
+    if (dayTasks.length > 0) {
+      dayTasks[dayTasks.length - 1].isWeakPriority = true;
+      res.task.isWeakPriority = true;
+      saveState();
+      res.plan = deepClone(state.weeklyPlans[profile.id]);
+    }
+    res.dayIndex = bestDayIdx;
+    return res;
+  }
+
+  /**
    * 輔助功能：從本週計畫移除單一任務（供 UI 彈性管理）
    */
   function removeTaskFromPlan(profileId, taskId) {
@@ -2095,7 +2193,7 @@
   }
 
   /**
-   * 16. 匯出完整學習資料為 JSON 字串（供電腦 ⇄ iPad ⇄ 手機備份同步）
+   * 16. 匯出完整學習資料為 JSON 字串（供電腦 ⇄ iPad ⇄ 手機備份同步；若 QuizEngine 存在則一併納入 quizDb）
    */
   function exportDataJSON() {
     ensureInitialized();
@@ -2105,11 +2203,18 @@
       exportedAt: new Date().toISOString(),
       data: deepClone(state)
     };
+    if (root && root.QuizEngine && typeof root.QuizEngine.exportState === "function") {
+      try {
+        payload.quizDb = root.QuizEngine.exportState();
+      } catch (e) {
+        // 忽略題庫匯出例外，維持主計畫匯出正常
+      }
+    }
     return JSON.stringify(payload, null, 2);
   }
 
   /**
-   * 17. 從 JSON 字串安全匯入學習資料（嚴格驗證，錯誤絕不損毀現有資料）
+   * 17. 從 JSON 字串安全匯入學習資料（嚴格驗證，錯誤絕不損毀現有資料；若含 quizDb 同步還原）
    */
   function importDataJSON(jsonString) {
     ensureInitialized();
@@ -2138,18 +2243,36 @@
     }
 
     hydrateState(candidate);
+    var quizImported = false;
+    if (parsed && parsed.quizDb && typeof parsed.quizDb === "object" && root && root.QuizEngine && typeof root.QuizEngine.importState === "function") {
+      try {
+        var qRes = root.QuizEngine.importState(parsed.quizDb);
+        quizImported = Boolean(qRes && qRes.ok);
+      } catch (e) {
+        quizImported = false;
+      }
+    }
+
     return {
       ok: true,
+      quizImported: quizImported,
       activeProfile: getActiveProfile(),
       profiles: getProfiles()
     };
   }
 
   /**
-   * 18. 重置為預設資料（恢復高雄左營國中 7上 ＋ 勝利國小 5上 雙人預設與新週計畫）
+   * 18. 重置為預設資料（恢復高雄左營國中 7上 ＋ 勝利國小 5上 雙人預設與新週計畫，並同步重置 QuizEngine）
    */
   function resetDefaultData() {
     storageRemove(STORAGE_KEY);
+    if (root && root.QuizEngine && typeof root.QuizEngine.resetState === "function") {
+      try {
+        root.QuizEngine.resetState();
+      } catch (e) {
+        // 忽略重置例外
+      }
+    }
     buildFreshDefaultState();
     return {
       ok: true,
@@ -2172,6 +2295,7 @@
     generateWeeklyPlan: generateWeeklyPlan,
     getWeeklyPlan: getWeeklyPlan,
     addCustomTaskToPlan: addCustomTaskToPlan,
+    addUnitToWeeklyPlanSmart: addUnitToWeeklyPlanSmart,
     removeTaskFromPlan: removeTaskFromPlan,
     toggleTaskDone: toggleTaskDone,
     toggleWeakUnit: toggleWeakUnit,

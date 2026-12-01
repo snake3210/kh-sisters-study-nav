@@ -1,14 +1,18 @@
 /**
- * 國中小雙學制「依進度＆出版社版本」學習導航系統
+ * 國中小雙學制「依進度＆出版社版本」學習導航與互動段考資料庫系統
  * 前端互動介面組裝與渲染控制器 (js/app.js)
  *
  * 負責功能：
- * 1. 頂部雙身分秒切膠囊列（國中姊姊靛藍青綠主題 ⇄ 國小妹妹珊瑚暖橘主題）與深淺色護眼模式
- * 2. 分頁 ①「依進度找資源」：學校版本摘要、單科版本快速切換、無對應版本一鍵體驗、多維篩選、四步學習閉環卡片
- * 3. 分頁 ②「本週練習計畫」：SVG 進度圓環、智慧排程設定面板、週一～週日打卡表（今日高亮＆分齡暖心鼓勵語）
- * 4. 分頁 ③「錯題與待加強本」：錯題心得筆記編輯、常用錯因標籤、一鍵優先排入本週計畫
- * 5. 分頁 ④「學校＆版本設定」：左營國中／勝利國小快速預設、22縣市與小一～國三全支援、查版本傳送門與 OpenID 指南
- * 6. 跨裝置 JSON 備份匯出入彈窗與非阻塞 Toast 通知
+ * 1. 頂部雙身分秒切膠囊列（國中姊姊 ⇄ 國小妹妹）與深淺色雙模式
+ * 2. 分頁 ①「🗺️ 依進度找資源」：自動鎖定目前段考階段橫幅、免登入速讀重點卡、站內直接刷題 CTA、版本快切與四步延伸自學
+ * 3. 分頁 ②「📝 線上段考與分析」：
+ *    - ① 題庫開考中心（5科 Bento 色塊卡、即時詳解／模擬考雙模式、全科模擬考、錯題特訓）
+ *    - ② 互動網頁測驗室（鍵盤 1-4 / A-D 快捷鍵、計時器、撒花回饋、詳解與陷阱提示、交卷成績單與一鍵重練錯題）
+ *    - ③ 學習分析與弱點雷達（4 張 KPI 卡、各科正確率進度條、弱點單元排行與一鍵排入本週計畫、測驗紀錄）
+ *    - ④ 考卷文字匯入器（貼上考卷文字 ➔ 即時解析預覽 ➔ 一鍵寫入題庫開考、附示範考卷）
+ * 4. 分頁 ③「🏆 本週練習計畫」：SVG 進度圓環、智慧排程設定面板、週一～週日打卡表（打卡撒花）
+ * 5. 分頁 ④「⚡ 錯題資料庫」：自動收錄的互動錯題清單（篩選／心得／重練／標記已攻克）＋ 單元待加強筆記本
+ * 6. 分頁 ⑤「🎨 學校＆版本」：左營國中／勝利國小預設、22 縣市與小一～國三設定、查版本傳送門與 OpenID 指南
  */
 (function () {
   "use strict";
@@ -35,6 +39,16 @@
   ];
 
   var DAY_NAMES = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"];
+  var OPTION_LETTERS = ["A", "B", "C", "D"];
+
+  var SUBJECT_FALLBACK_META = {
+    chinese: { name: "國語文", icon: "📖" },
+    english: { name: "英語", icon: "🌐" },
+    math: { name: "數學", icon: "📐" },
+    science: { name: "自然科學", icon: "🧪" },
+    social: { name: "社會", icon: "🏛️" },
+    life: { name: "生活", icon: "🌱" }
+  };
 
   var QUICK_WEAK_TAGS = [
     "正負號／去括號常忘記變號",
@@ -59,22 +73,43 @@
   // 介面檢視狀態
   var uiState = {
     activeTab: "explore",
+    quizSubTab: "hub", // "hub" | "runner" | "analytics" | "importer"
     colorMode: "light",
     filters: {
       subject: "all",
       examPeriod: "exam2",
       keyword: ""
     },
+    quizSettings: {
+      instantFeedback: true
+    },
+    activeQuiz: null,
+    quizTimerId: null,
+    weakFilter: {
+      subject: "all",
+      includeMastered: false
+    },
+    importer: {
+      subject: "",
+      unitId: "",
+      sourceLabel: "",
+      rawText: "",
+      previewResult: null,
+      lastImportedCount: 0,
+      lastImportedIds: []
+    },
     expandedFallbacks: {},      // unitId -> boolean
+    expandedStudyNotes: {},     // unitId -> boolean
+    expandedExternalLoops: {},  // unitId -> boolean
     openAddPlanDrawers: {},     // unitId -> boolean
     openWeakNoteDrawers: {},    // unitId -> boolean
     lastEncouragement: "",      // 最近一次打卡回饋語
-    fallbackDemoBackup: {},     // profileId -> { subject, previousPubId } 供一鍵體驗跨版後還原
-    confirmResetPending: false  // 避免使用原生 window.confirm 阻斷瀏覽器
+    fallbackDemoBackup: {},     // profileId -> { subject, previousPubId }
+    confirmResetPending: false
   };
 
   // =========================================================================
-  // 安全字串與外部網址處理工具
+  // 安全字串、日期與共用輔助工具
   // =========================================================================
 
   function escapeHtml(val) {
@@ -105,6 +140,43 @@
   function getTodayIndex() {
     var d = new Date().getDay();
     return (d + 6) % 7;
+  }
+
+  function formatDuration(seconds) {
+    var total = Math.max(0, Math.floor(Number(seconds) || 0));
+    var mins = Math.floor(total / 60);
+    var secs = total % 60;
+    return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
+  }
+
+  function formatShortDate(val) {
+    if (!val) return "尚未排定";
+    try {
+      var d = new Date(val);
+      if (isNaN(d.getTime())) return String(val).slice(0, 10);
+      var y = d.getFullYear();
+      var m = d.getMonth() + 1;
+      var day = d.getDate();
+      return y + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+    } catch (e) {
+      return String(val).slice(0, 10);
+    }
+  }
+
+  function formatDateTimeShort(val) {
+    if (!val) return "";
+    try {
+      var d = new Date(val);
+      if (isNaN(d.getTime())) return String(val).slice(0, 16);
+      var m = d.getMonth() + 1;
+      var day = d.getDate();
+      var hh = d.getHours();
+      var mm = d.getMinutes();
+      return (m < 10 ? "0" : "") + m + "/" + (day < 10 ? "0" : "") + day + " " +
+        (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
+    } catch (e) {
+      return String(val).slice(0, 16);
+    }
   }
 
   function getGradeShortLabel(grade) {
@@ -148,6 +220,73 @@
       { id: "exam2", name: "第二次段考範圍", shortName: "二段" },
       { id: "exam3", name: "第三次段考／期末範圍", shortName: "三段" }
     ];
+  }
+
+  function getSubjectMeta(profile, subjectId) {
+    if (window.StudyPlanner && profile) {
+      var list = window.StudyPlanner.getSubjectsForProfile(profile);
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === subjectId) return list[i];
+      }
+    }
+    var fb = SUBJECT_FALLBACK_META[subjectId] || { name: subjectId || "綜合", icon: "📘" };
+    return { id: subjectId, name: fb.name, icon: fb.icon };
+  }
+
+  function getDifficultyBadgeText(diff) {
+    var d = Number(diff) || 1;
+    if (d >= 3) return "★★★ 挑戰題";
+    if (d === 2) return "★★ 段考進階";
+    return "★ 核心基礎";
+  }
+
+  function getDetectedExamInfo(stage) {
+    if (window.QuizEngine && typeof window.QuizEngine.detectCurrentExamPeriod === "function") {
+      try {
+        var det = window.QuizEngine.detectCurrentExamPeriod(stage);
+        if (det) return det;
+      } catch (e) {
+        // fallback below
+      }
+    }
+    return {
+      academicYear: "115",
+      semester: 1,
+      semesterLabel: "115上",
+      examPeriod: "exam2",
+      periodLabel: stage === "es" ? "期末評量階段" : "第二次段考階段",
+      badgeText: stage === "es" ? "115上 期末評量階段" : "115上 第二次段考階段",
+      dateLabel: formatShortDate(new Date()),
+      isAutoMatched: true
+    };
+  }
+
+  function getSafeStageSummary(profile) {
+    if (window.QuizEngine && typeof window.QuizEngine.getStageSummary === "function") {
+      try {
+        var sum = window.QuizEngine.getStageSummary(profile);
+        if (sum) return sum;
+      } catch (e) {
+        // fallback below
+      }
+    }
+    return {
+      totalQuestions: 0,
+      attemptedQuestions: 0,
+      masteredQuestions: 0,
+      wrongPendingCount: 0,
+      bySubject: []
+    };
+  }
+
+  function normalizeWrongEntry(item) {
+    if (!item) return null;
+    var q = item.question ? item.question : item;
+    var stat = item.stat || {};
+    var note = typeof item.note === "string"
+      ? item.note
+      : (typeof stat.note === "string" ? stat.note : "");
+    return { q: q, stat: stat, note: note };
   }
 
   function getCountiesList() {
@@ -229,9 +368,6 @@
     }, 3200);
   }
 
-  /**
-   * 打卡完成時噴發繽紛五彩紙花與星星粒子慶祝特效（約 1.75 秒自動清除）
-   */
   function launchConfettiBurst(originX, originY) {
     var layer = document.getElementById("confetti-layer");
     if (!layer) return;
@@ -239,7 +375,7 @@
     var startX = typeof originX === "number" ? originX : window.innerWidth * 0.5;
     var startY = typeof originY === "number" ? originY : window.innerHeight * 0.38;
     var symbols = ["★", "✦", "●", "■", "▲", "❤"];
-    var count = 46;
+    var count = 38;
 
     for (var i = 0; i < count; i++) {
       (function (idx) {
@@ -268,12 +404,12 @@
         layer.appendChild(piece);
 
         var angle = (Math.PI * 2 * idx) / count + (Math.random() * 0.45 - 0.22);
-        var velocity = 90 + Math.random() * 210;
+        var velocity = 85 + Math.random() * 195;
         var dx = Math.cos(angle) * velocity;
-        var dyUp = Math.sin(angle) * velocity - (75 + Math.random() * 95);
-        var dyEnd = dyUp + 240 + Math.random() * 160;
-        var rot = (Math.random() > 0.5 ? 1 : -1) * (280 + Math.random() * 420);
-        var duration = 1250 + Math.round(Math.random() * 500);
+        var dyUp = Math.sin(angle) * velocity - (70 + Math.random() * 90);
+        var dyEnd = dyUp + 220 + Math.random() * 150;
+        var rot = (Math.random() > 0.5 ? 1 : -1) * (260 + Math.random() * 380);
+        var duration = 1150 + Math.round(Math.random() * 450);
 
         if (typeof piece.animate === "function") {
           var anim = piece.animate(
@@ -315,7 +451,7 @@
   }
 
   // =========================================================================
-  // 主題色與頂部導覽渲染
+  // 主題色、頂部導覽與徽章計數渲染
   // =========================================================================
 
   function initColorMode() {
@@ -387,20 +523,28 @@
     if (!window.StudyPlanner) return;
     var active = window.StudyPlanner.getActiveProfile();
 
-    // 計算目前篩選或全學期單元數
     var allUnits = window.StudyPlanner.queryUnits(active, { subject: "all", examPeriod: "all", keyword: "" });
     var plan = window.StudyPlanner.getWeeklyPlan(active.id);
     var weakList = window.StudyPlanner.getWeakUnits(active.id);
+    var stageSummary = getSafeStageSummary(active);
+
+    var pendingWrongCount = 0;
+    if (window.QuizEngine && typeof window.QuizEngine.getWrongQuestions === "function") {
+      var pendingWrong = window.QuizEngine.getWrongQuestions(active.id, { includeMastered: false });
+      pendingWrongCount = Array.isArray(pendingWrong) ? pendingWrong.length : 0;
+    }
 
     var unitsBadge = document.getElementById("nav-badge-units");
+    var quizBadge = document.getElementById("nav-badge-quiz");
     var planBadge = document.getElementById("nav-badge-plan");
     var weakBadge = document.getElementById("nav-badge-weak");
 
     if (unitsBadge) unitsBadge.textContent = String(allUnits.length);
+    if (quizBadge) quizBadge.textContent = String(stageSummary.totalQuestions || 0);
     if (planBadge && plan && plan.stats) {
       planBadge.textContent = plan.stats.completedTasks + "/" + plan.stats.totalTasks;
     }
-    if (weakBadge) weakBadge.textContent = String(weakList.length);
+    if (weakBadge) weakBadge.textContent = String(pendingWrongCount + weakList.length);
   }
 
   function switchTab(tabName) {
@@ -415,6 +559,7 @@
 
     var panels = {
       explore: document.getElementById("panel-explore"),
+      quiz: document.getElementById("panel-quiz"),
       plan: document.getElementById("panel-plan"),
       weak: document.getElementById("panel-weak"),
       settings: document.getElementById("panel-settings")
@@ -430,7 +575,33 @@
   }
 
   // =========================================================================
-  // 分頁 ①：依進度找資源 (Explore Units & 4-Step Learning Loop)
+  // 測驗計時器控制
+  // =========================================================================
+
+  function stopQuizTimer() {
+    if (uiState.quizTimerId) {
+      clearInterval(uiState.quizTimerId);
+      uiState.quizTimerId = null;
+    }
+  }
+
+  function startQuizTimer() {
+    stopQuizTimer();
+    uiState.quizTimerId = setInterval(function () {
+      if (!uiState.activeQuiz || uiState.activeQuiz.finished) {
+        stopQuizTimer();
+        return;
+      }
+      uiState.activeQuiz.elapsedSec = Math.floor((Date.now() - uiState.activeQuiz.startedAt) / 1000);
+      var timerEl = document.getElementById("quiz-timer-display");
+      if (timerEl) {
+        timerEl.textContent = "⏱️ " + formatDuration(uiState.activeQuiz.elapsedSec);
+      }
+    }, 1000);
+  }
+
+  // =========================================================================
+  // 分頁 ①：🗺️ 依進度找資源 (Auto-Lock Stage + Study Notes + Direct Quiz)
   // =========================================================================
 
   function syncFiltersWithProfile(profile, resetAll) {
@@ -461,7 +632,6 @@
       }
     }
 
-    // 確認該科目在目前年級有效
     if (uiState.filters.subject !== "all") {
       var subjects = window.StudyPlanner.getSubjectsForProfile(profile);
       var exists = subjects.some(function (s) { return s.id === uiState.filters.subject; });
@@ -484,6 +654,22 @@
         break;
       }
     }
+
+    // 自動偵測目前段考階段與預載題數
+    var detected = getDetectedExamInfo(profile.stage);
+    var stageSummary = getSafeStageSummary(profile);
+    var subjWithQCount = 0;
+    if (Array.isArray(stageSummary.bySubject)) {
+      for (var j = 0; j < stageSummary.bySubject.length; j++) {
+        if (stageSummary.bySubject[j].totalQuestions > 0) subjWithQCount++;
+      }
+    }
+
+    var autoStripText = stageSummary.totalQuestions > 0
+      ? "目前自動鎖定：<strong>" + escapeHtml(detected.badgeText || (detected.semesterLabel + " " + detected.periodLabel)) +
+        "</strong>｜已預載 <strong>" + subjWithQCount + " 科 " + stageSummary.totalQuestions + " 題</strong>互動考卷與免登入速讀重點（免登入平台直接開刷！）"
+      : "目前自動鎖定：<strong>" + escapeHtml(detected.badgeText || (detected.semesterLabel + " " + detected.periodLabel)) +
+        "</strong>｜可點選「考卷文字匯入器」貼上學校考卷秒建互動題庫！";
 
     var hasFallbackSubject = subjects.some(function (s) {
       return s.selectedPublisherId === "other" || s.selectedPublisherId === "caves";
@@ -509,18 +695,9 @@
       );
     }).join("");
 
-    var tipActionHtml = "";
-    if (hasDemoBackup && hasFallbackSubject) {
-      tipActionHtml =
-        '<button type="button" class="fallback-demo-btn" data-action="restore-fallback-demo">' +
-          '↩️ 已啟動跨版對照示範・點此恢復原本學校版本' +
-        '</button>';
-    } else {
-      tipActionHtml =
-        '<button type="button" class="fallback-demo-btn" data-action="trigger-fallback-demo">' +
-          '🧪 點此測試「無對應版本」跨版替補推薦' +
-        '</button>';
-    }
+    var tipActionHtml = (hasDemoBackup && hasFallbackSubject)
+      ? '<button type="button" class="fallback-demo-btn" data-action="restore-fallback-demo">↩️ 已啟動跨版對照示範・點此恢復原本學校版本</button>'
+      : '<button type="button" class="fallback-demo-btn" data-action="trigger-fallback-demo">🧪 點此測試「無對應版本」跨版替補推薦</button>';
 
     banner.innerHTML =
       '<div class="banner-top">' +
@@ -531,14 +708,29 @@
               '<h2 class="banner-school-name">' + escapeHtml(profile.county + "・" + profile.schoolName) + '</h2>' +
               '<span class="stage-pill">' + escapeHtml(profile.nickname + "｜" + stageLabel + " " + gradeSemText) + '</span>' +
             '</div>' +
-            '<p class="banner-submeta">目前鎖定進度：<strong>' + escapeHtml(currentExamObj.name) + '</strong> ｜ 可直接於下方快速切換單科版本，即時檢視對應資源與跨版攻略</p>' +
+            '<p class="banner-submeta">目前檢視範圍：<strong>' + escapeHtml(currentExamObj.name) + '</strong> ｜ 免登入直接展開重點卡與站內刷題，也可快速切換單科版本</p>' +
           '</div>' +
         '</div>' +
         '<div class="banner-tools">' +
-          '<button type="button" class="btn-outline-brand" data-action="open-lookup-modal">🔍 30秒查學校版本傳送門</button>' +
-          '<button type="button" class="btn-secondary" data-action="goto-settings">⚙️ 修改學校／年級學期</button>' +
+          '<button type="button" class="btn-outline-brand" data-action="open-lookup-modal">🔍 30秒查學校版本</button>' +
+          '<button type="button" class="btn-secondary" data-action="goto-settings">⚙️ 修改學校／年級</button>' +
         '</div>' +
       '</div>' +
+
+      '<div class="auto-stage-strip">' +
+        '<div class="auto-stage-left">' +
+          '<div class="auto-stage-badge-row">' +
+            '<span class="auto-stage-badge">🤖 系統自動鎖定目前階段</span>' +
+            (detected.dateLabel ? '<span class="auto-stage-date">📅 ' + escapeHtml(detected.dateLabel) + '</span>' : '') +
+          '</div>' +
+          '<p class="auto-stage-text">' + autoStripText + '</p>' +
+        '</div>' +
+        '<div class="auto-stage-actions">' +
+          '<button type="button" class="btn-quiz-cta" data-action="quick-start-stage-exam">⚡ 直接開刷本階段段考題</button>' +
+          '<button type="button" class="btn-secondary" data-action="goto-quiz-hub">📊 開考中心＆弱點分析</button>' +
+        '</div>' +
+      '</div>' +
+
       '<div class="edition-quick-bar">' + quickEditionHtml + '</div>' +
       '<div class="edition-fallback-tip-bar">' +
         '<span>💡 <strong>課本是校本或特殊版本？</strong> 將單科改選「跨版通用」，即刻切換 <strong>108 課綱概念對照</strong> 並展開三步替補指南！</span>' +
@@ -554,7 +746,6 @@
     var subjects = window.StudyPlanner.getSubjectsForProfile(profile);
     var examPeriods = getExamPeriodsForStage(profile.stage);
 
-    // 計算各科在目前段考篩選下的單元數
     var baseExamFilter = uiState.filters.examPeriod;
     var unitsInExam = window.StudyPlanner.queryUnits(profile, {
       subject: "all",
@@ -601,14 +792,133 @@
     examContainer.innerHTML = examBtns.join("");
   }
 
+  function renderStudyNoteSectionHtml(unitId, studyNote, unitQCount) {
+    if (!studyNote) return "";
+
+    var keyPointsHtml = Array.isArray(studyNote.keyPoints) && studyNote.keyPoints.length > 0
+      ? '<div class="study-note-box">' +
+          '<h5 class="study-note-box-title">📌 段考必考核心重點</h5>' +
+          '<ul class="study-note-list">' +
+            studyNote.keyPoints.map(function (pt) {
+              return '<li>' + escapeHtml(pt) + '</li>';
+            }).join("") +
+          '</ul>' +
+        '</div>'
+      : "";
+
+    var formulasList = Array.isArray(studyNote.quickFormulas)
+      ? studyNote.quickFormulas
+      : (studyNote.quickFormulas ? [studyNote.quickFormulas] : []);
+
+    var formulasHtml = formulasList.length > 0
+      ? '<div class="study-note-box study-note-formulas">' +
+          '<h5 class="study-note-box-title">📐 必背公式／句型／口訣</h5>' +
+          '<ul class="study-note-list">' +
+            formulasList.map(function (f) {
+              return '<li><strong>' + escapeHtml(f) + '</strong></li>';
+            }).join("") +
+          '</ul>' +
+        '</div>'
+      : "";
+
+    var trapsHtml = Array.isArray(studyNote.commonTraps) && studyNote.commonTraps.length > 0
+      ? '<div class="study-note-box study-note-traps" style="grid-column:1 / -1;">' +
+          '<h5 class="study-note-box-title">⚠️ 段考常見陷阱提醒</h5>' +
+          '<ul class="study-note-list">' +
+            studyNote.commonTraps.map(function (tr) {
+              return '<li>' + escapeHtml(tr) + '</li>';
+            }).join("") +
+          '</ul>' +
+        '</div>'
+      : "";
+
+    var openLinksHtml = "";
+    if (Array.isArray(studyNote.openResources) && studyNote.openResources.length > 0) {
+      openLinksHtml =
+        '<div class="study-note-open-links">' +
+          '<span style="font-size:0.8rem;font-weight:800;color:var(--text-secondary);">🔓 免登入公開影音／筆記直達：</span>' +
+          studyNote.openResources.map(function (res) {
+            var icon = res.type === "video" ? "▶️" : "📄";
+            return (
+              '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(safeExternalUrl(res.url)) + '" target="_blank" rel="noopener noreferrer">' +
+                icon + ' ' + escapeHtml(res.title) +
+              '</a>'
+            );
+          }).join("") +
+        '</div>';
+    }
+
+    return (
+      '<div class="study-note-card">' +
+        '<div class="study-note-header">' +
+          '<strong style="font-size:0.95rem;">⚡ 免登入速讀重點卡（不用登入平台，3 分鐘抓重點！）</strong>' +
+          '<button type="button" class="btn-secondary" style="padding:0.25rem 0.7rem;font-size:0.78rem;" data-toggle-study-note="' + escapeHtml(unitId) + '">🔼 收合重點</button>' +
+        '</div>' +
+        (studyNote.summary ? '<p class="study-note-summary">💡 ' + escapeHtml(studyNote.summary) + '</p>' : '') +
+        '<div class="study-note-grid">' +
+          keyPointsHtml +
+          formulasHtml +
+          trapsHtml +
+        '</div>' +
+        openLinksHtml +
+        (unitQCount > 0
+          ? '<div style="margin-top:0.8rem;display:flex;justify-content:flex-end;">' +
+              '<button type="button" class="btn-quiz-cta" style="padding:0.48rem 1rem;font-size:0.86rem;" data-start-unit-quiz="' + escapeHtml(unitId) + '">📝 看完重點！馬上刷本單元 ' + unitQCount + ' 題</button>' +
+            '</div>'
+          : '') +
+      '</div>'
+    );
+  }
+
   function renderUnitCard(unit) {
     var pub = unit.selectedPublisher || { shortName: "跨版通用", color: "#64748b" };
     var isTier1 = unit.matchTier === "tier1";
     var tierBadgeClass = isTier1 ? "badge-tier1" : "badge-tier2";
-    var tierBadgeLabel = isTier1 ? "🟢 第一層：精準對應版本" : "🟡 第二層：108課綱概念跨版對照";
+    var tierBadgeLabel = isTier1 ? "🟢 精準對應版本" : "🟡 108課綱跨版對照";
     var subjLabel = unit.subSubject ? (unit.subjectName + "・" + unit.subSubject) : unit.subjectName;
 
-    // 關鍵字標籤
+    // 查詢免登入速讀重點卡與預載互動題庫
+    var studyNote = (window.QuizEngine && typeof window.QuizEngine.getStudyNote === "function")
+      ? window.QuizEngine.getStudyNote(unit.id)
+      : null;
+    var unitQuestions = (window.QuizEngine && typeof window.QuizEngine.getAllQuestions === "function")
+      ? window.QuizEngine.getAllQuestions({ unitId: unit.id })
+      : [];
+    var unitQCount = Array.isArray(unitQuestions) ? unitQuestions.length : 0;
+    var hasInstantContent = Boolean(studyNote) || unitQCount > 0;
+    var isStudyNoteOpen = Boolean(uiState.expandedStudyNotes[unit.id]);
+
+    var instantBarHtml = "";
+    if (hasInstantContent) {
+      var subPieces = [];
+      if (studyNote) subPieces.push("免登入精華重點＋必背公式＋陷阱整理");
+      if (unitQCount > 0) subPieces.push("預載 " + unitQCount + " 題段考選擇題（含詳解與自動錯題收錄）");
+
+      instantBarHtml =
+        '<div class="unit-instant-bar">' +
+          '<div class="unit-instant-info">' +
+            '<span class="unit-instant-title">⚡ 站內免登入直學＆線上刷題</span>' +
+            '<span class="unit-instant-sub">' + escapeHtml(subPieces.join(" ｜ ")) + '</span>' +
+          '</div>' +
+          '<div class="unit-instant-actions">' +
+            (studyNote
+              ? '<button type="button" class="btn-study-note-toggle" data-toggle-study-note="' + escapeHtml(unit.id) + '">' +
+                  (isStudyNoteOpen ? "🔼 收合速讀重點卡" : "⚡ 免登入速讀重點卡") +
+                '</button>'
+              : '') +
+            (unitQCount > 0
+              ? '<button type="button" class="btn-quiz-cta" data-start-unit-quiz="' + escapeHtml(unit.id) + '">' +
+                  '📝 站內直接刷題（' + unitQCount + ' 題）' +
+                '</button>'
+              : '') +
+          '</div>' +
+        '</div>';
+    }
+
+    var studyNoteHtml = (studyNote && isStudyNoteOpen)
+      ? renderStudyNoteSectionHtml(unit.id, studyNote, unitQCount)
+      : "";
+
     var keywordsHtml = "";
     if (Array.isArray(unit.keywords) && unit.keywords.length > 0) {
       keywordsHtml = '<div class="keyword-chips">' +
@@ -618,7 +928,6 @@
       '</div>';
     }
 
-    // 學習目標清單
     var goalsHtml = "";
     if (Array.isArray(unit.learningGoals) && unit.learningGoals.length > 0) {
       goalsHtml = '<ul class="goals-list">' +
@@ -630,7 +939,6 @@
       goalsHtml = '<p style="margin:0.25rem 0 0;font-size:0.84rem;color:var(--text-secondary);">掌握「' + escapeHtml(unit.coreTopic) + '」核心概念與段考常見題型。</p>';
     }
 
-    // 各出版社章節對照
     var compareRows = [];
     if (unit.publisherTitles && typeof unit.publisherTitles === "object") {
       var pubLabels = {
@@ -656,7 +964,6 @@
       compareRows.push('<div style="margin-top:0.35rem;font-size:0.78rem;color:var(--text-muted);">📌 ' + escapeHtml(unit.publisherNotes) + '</div>');
     }
 
-    // 跨版學習替補指南（Tier 2 預設展開，Tier 1 可點擊展開）
     var showFallback = !isTier1 || Boolean(uiState.expandedFallbacks[unit.id]);
     var fg = unit.fallbackGuide || { title: "108課綱跨版本替補指南", summary: "", actionSteps: [] };
     var fallbackToggleBtnHtml = "";
@@ -683,59 +990,73 @@
         '</div>';
     }
 
-    // 四步闖關攻略地圖渲染
-    var loopSteps = Array.isArray(unit.learningLoop) ? unit.learningLoop : [];
-    var loopCardsHtml = loopSteps.map(function (step) {
-      var arcadeTitle = ARCADE_STEP_TITLES[step.stepType] || ("📌 " + step.stepLabel);
-      var platforms = Array.isArray(step.platforms) ? step.platforms : [];
+    // 外部平台四步延伸自學（若已有站內直學／預載題庫，預設折疊供按需展開，不再強迫成為唯一入口）
+    var showExternalLoop = !hasInstantContent || Boolean(uiState.expandedExternalLoops[unit.id]);
+    var externalToggleHtml = hasInstantContent
+      ? '<button type="button" class="external-loop-toggle-btn" data-toggle-external-loop="' + escapeHtml(unit.id) + '">' +
+          '<span>🌐 外部免費平台延伸自學（均一／因材網／學習吧 四步闖關導航）</span>' +
+          '<span>' + (showExternalLoop ? "🔼 收合" : "🔽 展開延伸資源") + '</span>' +
+        '</button>'
+      : "";
 
-      var platformsHtml = platforms.map(function (p) {
-        var pUrl = safeExternalUrl(p.platformUrl);
-        var sUrl = safeExternalUrl(p.directSearchUrl);
-        var navGuide = cleanTemplateResidue(p.navigationGuide);
+    var externalLoopHtml = "";
+    if (showExternalLoop) {
+      var loopSteps = Array.isArray(unit.learningLoop) ? unit.learningLoop : [];
+      var loopCardsHtml = loopSteps.map(function (step) {
+        var arcadeTitle = ARCADE_STEP_TITLES[step.stepType] || ("📌 " + step.stepLabel);
+        var platforms = Array.isArray(step.platforms) ? step.platforms : [];
 
-        var actionButtonsHtml = "";
-        if (p.isLocalReview) {
-          actionButtonsHtml =
-            '<div class="platform-links-row">' +
-              '<button type="button" class="ext-link-btn ext-link-primary" data-open-weak-drawer="' + escapeHtml(unit.id) + '">🔖 標記待加強／寫秘笈筆記</button>' +
-              '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(sUrl) + '" target="_blank" rel="noopener noreferrer">🔍 直搜弱點重練</a>' +
-            '</div>';
-        } else {
-          actionButtonsHtml =
-            '<div class="platform-links-row">' +
-              '<a class="ext-link-btn ext-link-primary" href="' + escapeHtml(pUrl) + '" target="_blank" rel="noopener noreferrer">🚀 開啟' + escapeHtml(p.shortName || p.name) + '</a>' +
-              '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(sUrl) + '" target="_blank" rel="noopener noreferrer">🔍 直搜此單元</a>' +
-            '</div>';
-        }
+        var platformsHtml = platforms.map(function (p) {
+          var pUrl = safeExternalUrl(p.platformUrl);
+          var sUrl = safeExternalUrl(p.directSearchUrl);
+          var navGuide = cleanTemplateResidue(p.navigationGuide);
+
+          var actionButtonsHtml = p.isLocalReview
+            ? '<div class="platform-links-row">' +
+                '<button type="button" class="ext-link-btn ext-link-primary" data-open-weak-drawer="' + escapeHtml(unit.id) + '">🔖 標記待加強／寫筆記</button>' +
+                '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(sUrl) + '" target="_blank" rel="noopener noreferrer">🔍 直搜弱點重練</a>' +
+              '</div>'
+            : '<div class="platform-links-row">' +
+                '<a class="ext-link-btn ext-link-primary" href="' + escapeHtml(pUrl) + '" target="_blank" rel="noopener noreferrer">🚀 開啟' + escapeHtml(p.shortName || p.name) + '</a>' +
+                '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(sUrl) + '" target="_blank" rel="noopener noreferrer">🔍 直搜此單元</a>' +
+              '</div>';
+
+          return (
+            '<div class="platform-rec-item">' +
+              '<div class="platform-rec-top">' +
+                '<span class="platform-rec-name">' + escapeHtml(p.name) + '</span>' +
+                '<span class="platform-login-tag">' + escapeHtml(p.cost || "免費資源") + '</span>' +
+              '</div>' +
+              '<p class="platform-nav-guide">' + escapeHtml(navGuide) + '</p>' +
+              actionButtonsHtml +
+            '</div>'
+          );
+        }).join("");
 
         return (
-          '<div class="platform-rec-item">' +
-            '<div class="platform-rec-top">' +
-              '<span class="platform-rec-name">' + escapeHtml(p.name) + '</span>' +
-              '<span class="platform-login-tag">' + escapeHtml(p.cost || "免費資源") + '</span>' +
+          '<div class="loop-step-card" data-step-type="' + escapeHtml(step.stepType) + '">' +
+            '<div>' +
+              '<div class="loop-step-head">' +
+                '<span class="loop-step-badge">' + escapeHtml(arcadeTitle) + '</span>' +
+                '<span class="loop-step-time">⏱️ 約 ' + escapeHtml(step.estimatedMinutes) + ' 分</span>' +
+              '</div>' +
+              '<p style="margin:0.35rem 0 0.45rem;font-size:0.82rem;color:var(--text-secondary);">' + escapeHtml(cleanTemplateResidue(step.summary)) + '</p>' +
+              platformsHtml +
             '</div>' +
-            '<p class="platform-nav-guide">' + escapeHtml(navGuide) + '</p>' +
-            actionButtonsHtml +
           '</div>'
         );
       }).join("");
 
-      return (
-        '<div class="loop-step-card" data-step-type="' + escapeHtml(step.stepType) + '">' +
-          '<div>' +
-            '<div class="loop-step-head">' +
-              '<span class="loop-step-badge">' + escapeHtml(arcadeTitle) + '</span>' +
-              '<span class="loop-step-time">⏱️ 約 ' + escapeHtml(step.estimatedMinutes) + ' 分</span>' +
-            '</div>' +
-            '<p style="margin:0.35rem 0 0.45rem;font-size:0.82rem;color:var(--text-secondary);">' + escapeHtml(cleanTemplateResidue(step.summary)) + '</p>' +
-            platformsHtml +
+      externalLoopHtml =
+        '<div class="learning-loop-section">' +
+          '<div class="loop-section-header">' +
+            '<span class="loop-section-title">🎮 外部免費平台四步延伸地圖（① 觀念動畫島 ➔ ② 互動練功坊 ➔ ③ 段考魔王戰 ➔ ④ 錯題秘笈本）</span>' +
           '</div>' +
-        '</div>'
-      );
-    }).join("");
+          '<div class="loop-steps-grid">' + loopCardsHtml + '</div>' +
+        '</div>';
+    }
 
-    // 內嵌「加入本週計畫」選擇器
+    // 內嵌「加入本週計畫」抽屜
     var isAddDrawerOpen = Boolean(uiState.openAddPlanDrawers[unit.id]);
     var todayIdx = getTodayIndex();
     var dayOptionsHtml = DAY_NAMES.map(function (dn, idx) {
@@ -761,7 +1082,6 @@
       '</div>'
     ) : "";
 
-    // 內嵌「錯題與待加強筆記」編輯框
     var isWeakDrawerOpen = Boolean(uiState.openWeakNoteDrawers[unit.id]);
     var weakNoteDrawerHtml = isWeakDrawerOpen ? (
       '<div class="inline-drawer">' +
@@ -791,7 +1111,8 @@
             '<span class="badge ' + tierBadgeClass + '">' + escapeHtml(tierBadgeLabel) + '</span>' +
           '</div>' +
           '<div class="unit-badges-right">' +
-            '<span class="badge badge-time">⏱️ 完整閉環約 ' + escapeHtml(unit.estimatedMinutes || 40) + ' 分鐘</span>' +
+            (unitQCount > 0 ? '<span class="badge badge-tier3">📝 預載 ' + unitQCount + ' 題</span>' : '') +
+            '<span class="badge badge-time">⏱️ 約 ' + escapeHtml(unit.estimatedMinutes || 40) + ' 分</span>' +
           '</div>' +
         '</div>' +
 
@@ -804,6 +1125,8 @@
         '<p style="margin:0 0 0.65rem;font-size:0.84rem;color:var(--text-secondary);">' + escapeHtml(cleanTemplateResidue(unit.matchReason)) + '</p>' +
 
         keywordsHtml +
+        instantBarHtml +
+        studyNoteHtml +
 
         '<div class="unit-details-grid">' +
           '<div>' +
@@ -818,13 +1141,8 @@
 
         fallbackToggleBtnHtml +
         fallbackBoxHtml +
-
-        '<div class="learning-loop-section">' +
-          '<div class="loop-section-header">' +
-            '<span class="loop-section-title">🎮 四步闖關攻略地圖（① 觀念動畫島 ➔ ② 互動練功坊 ➔ ③ 段考魔王戰 ➔ ④ 錯題秘笈本）</span>' +
-          '</div>' +
-          '<div class="loop-steps-grid">' + loopCardsHtml + '</div>' +
-        '</div>' +
+        externalToggleHtml +
+        externalLoopHtml +
 
         '<div class="unit-card-footer">' +
           '<div class="footer-action-group">' +
@@ -835,7 +1153,7 @@
               (unit.isBookmarkedWeak ? "🔖 已標記待加強（點擊取消）" : "🔖 標記待加強") +
             '</button>' +
             '<button type="button" class="btn-secondary" data-open-weak-drawer="' + escapeHtml(unit.id) + '">' +
-              '📝 ' + (unit.weakNote ? "編輯錯題筆記" : "寫錯題筆記") +
+              '📝 ' + (unit.weakNote ? "編輯單元筆記" : "寫單元筆記") +
             '</button>' +
           '</div>' +
           (unit.weakNote ? '<span style="font-size:0.8rem;color:var(--tier2-text);font-weight:700;">📌 筆記：' + escapeHtml(unit.weakNote) + '</span>' : '') +
@@ -903,7 +1221,914 @@
   }
 
   // =========================================================================
-  // 分頁 ②：本週練習計畫（週一～週日打卡表）
+  // 分頁 ②：📝 線上段考與分析 (Hub / Runner / Analytics / Importer)
+  // =========================================================================
+
+  function launchQuizSession(config) {
+    if (!window.QuizEngine) {
+      showToast("⚠️ 刷題引擎尚未載入完成，請稍候重試。");
+      return;
+    }
+    var profile = window.StudyPlanner.getActiveProfile();
+    var finalConfig = {
+      mode: config.mode || "full_exam",
+      subject: config.subject || undefined,
+      unitId: config.unitId || undefined,
+      examPeriod: config.examPeriod || profile.currentExamPeriod || "exam2",
+      limit: config.limit || (config.mode === "full_exam" ? 15 : 20),
+      instantFeedback: typeof config.instantFeedback === "boolean"
+        ? config.instantFeedback
+        : uiState.quizSettings.instantFeedback,
+      shuffle: config.shuffle !== false
+    };
+
+    if (Array.isArray(config.questionIds) && config.questionIds.length > 0) {
+      finalConfig.questionIds = config.questionIds.slice();
+      finalConfig.limit = config.questionIds.length;
+    } else if (Array.isArray(config.customQuestionList) && config.customQuestionList.length > 0) {
+      finalConfig.questionIds = config.customQuestionList.map(function (q) { return q.id; }).filter(Boolean);
+      finalConfig.limit = finalConfig.questionIds.length;
+    }
+
+    var session = window.QuizEngine.startSession(profile.id, finalConfig);
+
+    if (!session || session.error || !Array.isArray(session.questions) || session.questions.length === 0) {
+      showToast("⚠️ " + ((session && session.error) || "目前範圍尚無可用考題，可前往「考卷文字匯入器」新增題目！"));
+      uiState.quizSubTab = "hub";
+      switchTab("quiz");
+      return;
+    }
+
+    uiState.activeQuiz = {
+      sessionId: session.sessionId,
+      profileId: profile.id,
+      mode: session.mode || finalConfig.mode,
+      title: config.title || session.title || "線上段考測驗",
+      subtitle: config.subtitle || session.subtitle || "",
+      questions: session.questions,
+      currentIndex: 0,
+      answersMap: {},
+      feedbackMap: {},
+      instantFeedback: Boolean(session.instantFeedback),
+      startedAt: Date.now(),
+      elapsedSec: 0,
+      finished: false,
+      report: null,
+      reviewFilter: "all"
+    };
+
+    uiState.quizSubTab = "runner";
+    startQuizTimer();
+    switchTab("quiz");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function submitQuizOption(optIndex) {
+    var aq = uiState.activeQuiz;
+    if (!aq || aq.finished) return;
+    var q = aq.questions[aq.currentIndex];
+    if (!q) return;
+
+    if (aq.instantFeedback && Object.prototype.hasOwnProperty.call(aq.feedbackMap, q.id)) {
+      return; // 即時詳解模式已鎖定本題
+    }
+
+    aq.answersMap[q.id] = optIndex;
+
+    if (aq.instantFeedback && window.QuizEngine && typeof window.QuizEngine.recordAnswer === "function") {
+      var res = window.QuizEngine.recordAnswer(aq.profileId, aq.sessionId, q.id, optIndex);
+      aq.feedbackMap[q.id] = res || {
+        isCorrect: optIndex === q.answerIndex,
+        correctIndex: q.answerIndex,
+        selectedIndex: optIndex,
+        explanation: q.explanation || "",
+        trapTip: q.trapTip || ""
+      };
+      if (aq.feedbackMap[q.id].isCorrect) {
+        launchConfettiBurst(window.innerWidth * 0.5, window.innerHeight * 0.35);
+      }
+      renderNavBadges();
+    }
+
+    renderQuizViewContent();
+  }
+
+  function finishActiveQuiz() {
+    var aq = uiState.activeQuiz;
+    if (!aq || aq.finished) return;
+
+    stopQuizTimer();
+    aq.elapsedSec = Math.max(1, Math.floor((Date.now() - aq.startedAt) / 1000));
+
+    var report = null;
+    if (window.QuizEngine && typeof window.QuizEngine.finishSession === "function") {
+      // 若為手動組裝的直接測驗（未經過 startSession 註冊於 activeSessions），確保每題已記錄
+      if (String(aq.sessionId || "").indexOf("sess-direct-") === 0 && typeof window.QuizEngine.recordAnswer === "function") {
+        for (var i = 0; i < aq.questions.length; i++) {
+          var dq = aq.questions[i];
+          if (Object.prototype.hasOwnProperty.call(aq.answersMap, dq.id) && !aq.feedbackMap[dq.id]) {
+            aq.feedbackMap[dq.id] = window.QuizEngine.recordAnswer(aq.profileId, aq.sessionId, dq.id, aq.answersMap[dq.id]);
+          }
+        }
+      }
+      try {
+        report = window.QuizEngine.finishSession(aq.profileId, aq.sessionId, aq.answersMap, aq.elapsedSec);
+      } catch (e) {
+        report = null;
+      }
+    }
+
+    // 補齊本地結算報表（確保直接重練或引擎回傳精簡時畫面 100% 完整）
+    var correctCount = 0;
+    var wrongQuestions = [];
+    var conceptMap = {};
+    for (var j = 0; j < aq.questions.length; j++) {
+      var qItem = aq.questions[j];
+      var chosen = Object.prototype.hasOwnProperty.call(aq.answersMap, qItem.id) ? aq.answersMap[qItem.id] : -1;
+      var isRight = chosen === qItem.answerIndex;
+      if (isRight) correctCount++;
+      else wrongQuestions.push(qItem);
+
+      var cTag = qItem.conceptTag || "核心觀念";
+      if (!conceptMap[cTag]) conceptMap[cTag] = { concept: cTag, total: 0, correct: 0 };
+      conceptMap[cTag].total++;
+      if (isRight) conceptMap[cTag].correct++;
+    }
+
+    var totalCount = aq.questions.length;
+    var computedScore = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+    var conceptList = [];
+    for (var ck in conceptMap) {
+      if (Object.prototype.hasOwnProperty.call(conceptMap, ck)) {
+        conceptList.push(conceptMap[ck]);
+      }
+    }
+
+    var finalReport = {
+      score: (report && typeof report.score === "number" && report.totalCount > 0) ? report.score : computedScore,
+      correctCount: (report && typeof report.correctCount === "number" && report.totalCount > 0) ? report.correctCount : correctCount,
+      totalCount: (report && report.totalCount > 0) ? report.totalCount : totalCount,
+      wrongQuestions: (report && Array.isArray(report.wrongQuestions) && report.wrongQuestions.length > 0)
+        ? report.wrongQuestions
+        : wrongQuestions,
+      conceptList: conceptList,
+      encouragement: (report && report.encouragement) || (
+        computedScore >= 90 ? "🏆 太神啦！段考戰力滿點，觀念穩如泰山！"
+        : computedScore >= 70 ? "🌟 表現很棒！把錯題再重練一次就能衝上 95 分！"
+        : "💪 每次答錯都是段考前最好的排雷機會，錯題已自動收進錯題資料庫囉！"
+      )
+    };
+
+    aq.finished = true;
+    aq.report = finalReport;
+
+    if (finalReport.score >= 80) {
+      launchConfettiBurst(window.innerWidth * 0.5, window.innerHeight * 0.32);
+    }
+
+    renderNavBadges();
+    renderQuizPanel();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderQuizSubnav() {
+    var bar = document.getElementById("quiz-subnav-bar");
+    if (!bar) return;
+
+    var aq = uiState.activeQuiz;
+    var runnerBadge = (aq && !aq.finished)
+      ? ' <span class="nav-badge" style="background:#ffbe0b;color:#18143b;border-color:#18143b;">' + (aq.currentIndex + 1) + '/' + aq.questions.length + '</span>'
+      : '';
+
+    var items = [
+      { id: "hub", label: "🎯 ① 題庫開考中心" },
+      { id: "runner", label: "✍️ ② 互動網頁測驗室" + runnerBadge },
+      { id: "analytics", label: "📊 ③ 學習分析與弱點雷達" },
+      { id: "importer", label: "📥 ④ 考卷文字匯入器" }
+    ];
+
+    bar.innerHTML = items.map(function (it) {
+      var isAct = uiState.quizSubTab === it.id;
+      return (
+        '<button type="button" class="quiz-subnav-btn ' + (isAct ? "active" : "") + '" ' +
+        'data-quiz-subtab="' + it.id + '" role="tab" aria-selected="' + (isAct ? "true" : "false") + '">' +
+          it.label +
+        '</button>'
+      );
+    }).join("");
+  }
+
+  function renderQuizHubHtml(profile) {
+    var detected = getDetectedExamInfo(profile.stage);
+    var summary = getSafeStageSummary(profile);
+    var isInstant = uiState.quizSettings.instantFeedback;
+    var gradeSem = getGradeShortLabel(profile.grade) + getSemesterShortLabel(profile.semester);
+
+    var bySubject = Array.isArray(summary.bySubject) ? summary.bySubject : [];
+    var subjectCardsHtml = "";
+
+    if (bySubject.length === 0) {
+      subjectCardsHtml =
+        '<div class="empty-state-box" style="grid-column:1 / -1;">' +
+          '<div class="empty-state-icon">📚</div>' +
+          '<h3>目前年級／階段尚未預載內建考題</h3>' +
+          '<p style="color:var(--text-secondary);margin-bottom:1rem;">切換至左營國中（國一上二段）或勝利國小（小五上期末）即可體驗預載段考題庫，或直接用「考卷文字匯入器」貼上學校考卷！</p>' +
+          '<button type="button" class="btn-primary" data-quiz-subtab="importer">📥 前往考卷文字匯入器</button>' +
+        '</div>';
+    } else {
+      subjectCardsHtml = bySubject.map(function (s) {
+        var meta = getSubjectMeta(profile, s.subject);
+        var subjName = s.subjectName || meta.name;
+        var subjIcon = s.icon || meta.icon || "📘";
+        var acc = typeof s.accuracy === "number" ? Math.round(s.accuracy) : 0;
+        var hasQ = (s.totalQuestions || 0) > 0;
+
+        return (
+          '<article class="quiz-subject-card" data-subject="' + escapeHtml(s.subject) + '">' +
+            '<div class="quiz-subj-head">' +
+              '<div class="quiz-subj-name">' +
+                '<span aria-hidden="true">' + escapeHtml(subjIcon) + '</span>' +
+                '<span>' + escapeHtml(subjName) + '</span>' +
+              '</div>' +
+              (s.wrongCount > 0
+                ? '<span class="badge" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);">⚡ 待複習 ' + s.wrongCount + ' 題</span>'
+                : (s.hasStudyNotes ? '<span class="badge badge-tier1">⚡ 含速讀重點</span>' : '')) +
+            '</div>' +
+
+            '<div class="quiz-subj-metrics">' +
+              '<div class="quiz-metric-chip">' +
+                '<span class="quiz-metric-val">' + (s.totalQuestions || 0) + '</span>' +
+                '<span class="quiz-metric-lbl">預載題數</span>' +
+              '</div>' +
+              '<div class="quiz-metric-chip">' +
+                '<span class="quiz-metric-val">' + (s.attempted || 0) + '</span>' +
+                '<span class="quiz-metric-lbl">已作答數</span>' +
+              '</div>' +
+              '<div class="quiz-metric-chip">' +
+                '<span class="quiz-metric-val">' + (s.attempted > 0 ? acc + '%' : '--') + '</span>' +
+                '<span class="quiz-metric-lbl">正確率</span>' +
+              '</div>' +
+            '</div>' +
+
+            '<div>' +
+              '<div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:700;color:var(--text-secondary);margin-bottom:0.25rem;">' +
+                '<span>熟練度進度</span>' +
+                '<span>' + (s.attempted > 0 ? acc + '% 正確率' : '尚未開考') + '</span>' +
+              '</div>' +
+              '<div class="accuracy-bar-track"><div class="accuracy-bar-fill" style="width:' + (s.attempted > 0 ? acc : 0) + '%;"></div></div>' +
+            '</div>' +
+
+            '<div class="quiz-subj-actions">' +
+              (hasQ
+                ? '<button type="button" class="btn-primary" style="flex:1;padding:0.5rem 0.85rem;font-size:0.86rem;" data-start-subject-quiz="' + escapeHtml(s.subject) + '">📝 開始單科測驗</button>'
+                : '<button type="button" class="btn-secondary" style="flex:1;padding:0.5rem 0.85rem;font-size:0.84rem;" data-quiz-subtab="importer">📥 匯入本科考卷</button>') +
+              (s.wrongCount > 0
+                ? '<button type="button" class="btn-outline-brand" style="padding:0.48rem 0.78rem;font-size:0.82rem;" data-start-subject-wrong="' + escapeHtml(s.subject) + '">🔥 錯題(' + s.wrongCount + ')</button>'
+                : '') +
+              '<button type="button" class="btn-secondary" style="padding:0.48rem 0.75rem;font-size:0.82rem;" data-goto-subject-explore="' + escapeHtml(s.subject) + '" title="前往本科目免登入速讀重點">📖 重點</button>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join("");
+    }
+
+    return (
+      '<div class="quiz-hub-hero">' +
+        '<div class="quiz-hub-hero-top">' +
+          '<div>' +
+            '<div class="auto-stage-badge-row">' +
+              '<span class="auto-stage-badge">🤖 自動鎖定：' + escapeHtml(detected.badgeText || detected.periodLabel) + '</span>' +
+              '<span class="stage-pill">' + escapeHtml(profile.avatar + " " + profile.nickname + "｜" + shortenSchoolName(profile.schoolName) + " " + gradeSem) + '</span>' +
+            '</div>' +
+            '<h2 class="quiz-hub-title">📝 線上段考刷題中心（免登入・自動記錄・錯題入庫）</h2>' +
+            '<p class="quiz-hub-desc">本階段已整合 <strong>' + (summary.totalQuestions || 0) + ' 題</strong>互動考卷｜累計已作答 <strong>' + (summary.attemptedQuestions || 0) + ' 題</strong>｜已攻克 <strong>' + (summary.masteredQuestions || 0) + ' 題</strong>｜待複習錯題 <strong>' + (summary.wrongPendingCount || 0) + ' 題</strong></p>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="quiz-hub-controls">' +
+          '<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">' +
+            '<span style="font-size:0.85rem;font-weight:800;color:var(--text-primary);">作答回饋模式：</span>' +
+            '<div class="quiz-mode-switch" role="group" aria-label="切換作答回饋模式">' +
+              '<button type="button" class="quiz-mode-opt ' + (isInstant ? "active" : "") + '" data-set-instant-mode="true">⚡ 即時顯示詳解</button>' +
+              '<button type="button" class="quiz-mode-opt ' + (!isInstant ? "active" : "") + '" data-set-instant-mode="false">⏱️ 模擬考交卷看分</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="quiz-hub-cta-group">' +
+            '<button type="button" class="btn-quiz-cta" data-action="start-full-exam">🚀 全科段考模擬考（15題）</button>' +
+            '<button type="button" class="btn-outline-brand" data-action="start-wrong-review">🔥 專屬錯題特訓（' + (summary.wrongPendingCount || 0) + '題）</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="quiz-subject-bento-grid">' + subjectCardsHtml + '</div>'
+    );
+  }
+
+  function renderQuizResultHtml(profile, aq) {
+    var rep = aq.report || { score: 0, correctCount: 0, totalCount: aq.questions.length, wrongQuestions: [], conceptList: [], encouragement: "" };
+    var wrongCount = rep.wrongQuestions ? rep.wrongQuestions.length : 0;
+
+    var conceptBarsHtml = "";
+    if (Array.isArray(rep.conceptList) && rep.conceptList.length > 0) {
+      conceptBarsHtml =
+        '<div class="analytics-section-card">' +
+          '<h3 class="analytics-section-title">🎯 本次各知識點得分診斷</h3>' +
+          '<div class="subject-bar-list">' +
+            rep.conceptList.map(function (c) {
+              var pct = c.total > 0 ? Math.round((c.correct / c.total) * 100) : 0;
+              var barColor = pct >= 80 ? "linear-gradient(90deg,#059669,#84cc16)" : (pct >= 50 ? "linear-gradient(90deg,#f59e0b,#eab308)" : "linear-gradient(90deg,#e11d48,#fb7185)");
+              return (
+                '<div class="subject-bar-row">' +
+                  '<div class="subject-bar-head">' +
+                    '<span>📌 ' + escapeHtml(c.concept) + '</span>' +
+                    '<span>' + c.correct + ' / ' + c.total + ' 題（' + pct + '%）</span>' +
+                  '</div>' +
+                  '<div class="accuracy-bar-track"><div class="accuracy-bar-fill" style="width:' + pct + '%;background:' + barColor + ';"></div></div>' +
+                '</div>'
+              );
+            }).join("") +
+          '</div>' +
+        '</div>';
+    }
+
+    var reviewFilter = aq.reviewFilter || "all";
+    var reviewItemsHtml = aq.questions.map(function (q, idx) {
+      var chosen = Object.prototype.hasOwnProperty.call(aq.answersMap, q.id) ? aq.answersMap[q.id] : -1;
+      var isRight = chosen === q.answerIndex;
+      if (reviewFilter === "wrong" && isRight) return "";
+
+      var opts = Array.isArray(q.options) ? q.options : [];
+      var chosenText = chosen >= 0 && opts[chosen] !== undefined
+        ? "(" + OPTION_LETTERS[chosen] + ") " + opts[chosen]
+        : "未作答";
+      var correctText = opts[q.answerIndex] !== undefined
+        ? "(" + OPTION_LETTERS[q.answerIndex] + ") " + opts[q.answerIndex]
+        : "(" + OPTION_LETTERS[q.answerIndex] + ")";
+      var subjMeta = getSubjectMeta(profile, q.subject);
+
+      return (
+        '<div class="quiz-review-item ' + (isRight ? "" : "review-wrong") + '" data-subject="' + escapeHtml(q.subject) + '">' +
+          '<div class="unit-badges-left" style="margin-bottom:0.5rem;">' +
+            '<span class="badge ' + (isRight ? "badge-tier1" : "") + '" style="' + (!isRight ? "background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);" : "") + '">' +
+              (isRight ? "✅ 第 " + (idx + 1) + " 題 答對" : "❌ 第 " + (idx + 1) + " 題 答錯（已收進錯題庫）") +
+            '</span>' +
+            '<span class="badge badge-subject">' + escapeHtml(subjMeta.icon + " " + subjMeta.name) + '</span>' +
+            (q.conceptTag ? '<span class="badge badge-exam">📌 ' + escapeHtml(q.conceptTag) + '</span>' : '') +
+          '</div>' +
+          '<p class="wrong-q-stem" style="margin-bottom:0.65rem;">' + escapeHtml(q.stem) + '</p>' +
+          '<div class="wrong-compare-box" style="margin-bottom:0.65rem;">' +
+            '<div class="' + (isRight ? "correct-ans-pill" : "wrong-ans-pill") + '">你的作答：' + escapeHtml(chosenText) + '</div>' +
+            '<div class="correct-ans-pill">正確答案：' + escapeHtml(correctText) + '</div>' +
+          '</div>' +
+          (q.explanation ? '<div class="wrong-q-explanation"><strong>📖 詳解：</strong>' + escapeHtml(q.explanation) + '</div>' : '') +
+          (q.trapTip ? '<div class="quiz-trap-callout">⚠️ 易錯提醒：' + escapeHtml(q.trapTip) + '</div>' : '') +
+        '</div>'
+      );
+    }).join("");
+
+    if (!reviewItemsHtml.trim()) {
+      reviewItemsHtml = '<div class="empty-state-box"><div class="empty-state-icon">🎉</div><h3>本次測驗零錯題！太厲害了！</h3></div>';
+    }
+
+    return (
+      '<div class="quiz-runner-shell">' +
+        '<div class="quiz-result-hero">' +
+          '<div class="quiz-score-circle">' +
+            '<span class="quiz-score-num">' + rep.score + '</span>' +
+            '<span class="quiz-score-unit">分 / 100</span>' +
+          '</div>' +
+          '<div style="flex:1;min-width:240px;">' +
+            '<h2 style="margin:0 0 0.3rem;font-size:1.35rem;font-weight:900;">🏁 ' + escapeHtml(aq.title) + ' — 測驗結算成績單</h2>' +
+            '<p style="margin:0 0 0.65rem;font-size:0.95rem;font-weight:700;color:var(--brand-text);">' + escapeHtml(rep.encouragement) + '</p>' +
+            '<div class="plan-stat-pills" style="margin-bottom:0.9rem;">' +
+              '<span class="stat-pill">✅ 答對：' + rep.correctCount + ' / ' + rep.totalCount + ' 題</span>' +
+              '<span class="stat-pill">❌ 錯題：' + wrongCount + ' 題</span>' +
+              '<span class="stat-pill">⏱️ 耗時：' + formatDuration(aq.elapsedSec) + '</span>' +
+            '</div>' +
+            '<div style="display:flex;gap:0.55rem;flex-wrap:wrap;">' +
+              (wrongCount > 0
+                ? '<button type="button" class="btn-quiz-cta" data-action="retry-session-wrong">🔥 一鍵重練本次錯題（' + wrongCount + ' 題）</button>'
+                : '') +
+              '<button type="button" class="btn-primary" data-quiz-subtab="analytics">📊 查看學習分析雷達</button>' +
+              '<button type="button" class="btn-outline-brand" data-action="goto-weak">⚡ 前往錯題資料庫</button>' +
+              '<button type="button" class="btn-secondary" data-quiz-subtab="hub">🔄 回開考中心</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        conceptBarsHtml +
+
+        '<div class="wrong-db-section-header">' +
+          '<h3>📖 逐題解析檢討</h3>' +
+          '<div class="exam-segmented">' +
+            '<button type="button" class="exam-seg-btn ' + (reviewFilter === "all" ? "active" : "") + '" data-review-filter="all">全部題目 (' + aq.questions.length + ')</button>' +
+            '<button type="button" class="exam-seg-btn ' + (reviewFilter === "wrong" ? "active" : "") + '" data-review-filter="wrong">僅看答錯題 (' + wrongCount + ')</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="quiz-review-list">' + reviewItemsHtml + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderQuizRunnerHtml(profile) {
+    var aq = uiState.activeQuiz;
+    if (!aq || !Array.isArray(aq.questions) || aq.questions.length === 0) {
+      return (
+        '<div class="empty-state-box">' +
+          '<div class="empty-state-icon">✍️</div>' +
+          '<h3>目前尚未進行測驗</h3>' +
+          '<p style="color:var(--text-secondary);max-width:520px;margin:0 auto 1.2rem;">選擇下方任一方式立刻開始站內互動刷題！支援鍵盤 1–4 / A–D 快速作答、即時詳解與自動錯題收錄。</p>' +
+          '<div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">' +
+            '<button type="button" class="btn-quiz-cta" data-action="start-full-exam">🚀 全科段考模擬考（15題）</button>' +
+            '<button type="button" class="btn-primary" data-quiz-subtab="hub">🎯 挑選單科開考</button>' +
+            '<button type="button" class="btn-outline-brand" data-action="start-wrong-review">🔥 專屬錯題特訓</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (aq.finished) {
+      return renderQuizResultHtml(profile, aq);
+    }
+
+    var q = aq.questions[aq.currentIndex];
+    var total = aq.questions.length;
+    var answeredCount = Object.keys(aq.answersMap).length;
+    var pct = Math.round(((aq.currentIndex + 1) / total) * 100);
+    var selectedIdx = Object.prototype.hasOwnProperty.call(aq.answersMap, q.id) ? aq.answersMap[q.id] : -1;
+    var feedback = aq.feedbackMap[q.id] || null;
+    var isLocked = aq.instantFeedback && Boolean(feedback);
+    var subjMeta = getSubjectMeta(profile, q.subject);
+
+    var dotsHtml = aq.questions.map(function (item, idx) {
+      var cls = "quiz-q-dot";
+      if (idx === aq.currentIndex) cls += " is-current";
+      else if (aq.feedbackMap[item.id]) {
+        cls += aq.feedbackMap[item.id].isCorrect ? " is-correct" : " is-wrong";
+      } else if (Object.prototype.hasOwnProperty.call(aq.answersMap, item.id)) {
+        cls += " is-answered";
+      }
+      return '<button type="button" class="' + cls + '" data-jump-quiz-q="' + idx + '" title="跳至第 ' + (idx + 1) + ' 題">' + (idx + 1) + '</button>';
+    }).join("");
+
+    var opts = Array.isArray(q.options) ? q.options : [];
+    var optionsHtml = opts.map(function (optText, idx) {
+      var letter = OPTION_LETTERS[idx] || String(idx + 1);
+      var btnCls = "quiz-option-btn";
+      if (isLocked) {
+        if (idx === feedback.correctIndex) btnCls += " is-correct";
+        else if (idx === selectedIdx && !feedback.isCorrect) btnCls += " is-wrong";
+      } else if (idx === selectedIdx) {
+        btnCls += " is-selected";
+      }
+
+      return (
+        '<button type="button" class="' + btnCls + '" data-select-quiz-opt="' + idx + '"' + (isLocked ? " disabled" : "") + '>' +
+          '<span class="quiz-option-key">' + letter + '</span>' +
+          '<span style="flex:1;">' + escapeHtml(optText) + '</span>' +
+          (isLocked && idx === feedback.correctIndex ? '<span style="font-weight:900;">✅ 正解</span>' : '') +
+          (isLocked && idx === selectedIdx && !feedback.isCorrect ? '<span style="font-weight:900;">❌ 你的選擇</span>' : '') +
+        '</button>'
+      );
+    }).join("");
+
+    var feedbackHtml = "";
+    if (isLocked && feedback) {
+      feedbackHtml =
+        '<div class="quiz-feedback-box ' + (feedback.isCorrect ? "feedback-correct" : "feedback-wrong") + '">' +
+          '<h4 class="quiz-feedback-title">' +
+            (feedback.isCorrect
+              ? "🎉 答對了！觀念超穩固！"
+              : "💡 答錯了（正解為 " + OPTION_LETTERS[feedback.correctIndex] + "）— 已自動收錄進「⚡ 錯題資料庫」！") +
+          '</h4>' +
+          '<div class="quiz-explanation-body">' +
+            '<strong>📖 詳細解題步驟：</strong>' + escapeHtml(feedback.explanation || q.explanation || "請核對本單元核心重點與公式。") +
+          '</div>' +
+          ((feedback.trapTip || q.trapTip)
+            ? '<div class="quiz-trap-callout">⚠️ 陷阱提醒：' + escapeHtml(feedback.trapTip || q.trapTip) + '</div>'
+            : '') +
+        '</div>';
+    }
+
+    var isLast = aq.currentIndex === total - 1;
+
+    return (
+      '<div class="quiz-runner-shell">' +
+        '<div class="quiz-runner-topbar">' +
+          '<div class="quiz-topbar-row">' +
+            '<div>' +
+              '<strong style="font-size:1.05rem;">' + escapeHtml(aq.title) + '</strong>' +
+              '<span class="badge badge-exam" style="margin-left:0.5rem;">' + (aq.instantFeedback ? "⚡ 即時詳解" : "⏱️ 模擬考模式") + '</span>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">' +
+              '<span id="quiz-timer-display" class="quiz-timer-pill">⏱️ ' + formatDuration(aq.elapsedSec) + '</span>' +
+              '<span class="badge badge-tier3">第 ' + (aq.currentIndex + 1) + ' / ' + total + ' 題（已答 ' + answeredCount + '）</span>' +
+              '<button type="button" class="btn-secondary" style="padding:0.32rem 0.72rem;font-size:0.8rem;" data-action="exit-quiz-runner">結束測驗</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="quiz-progress-track"><div class="quiz-progress-fill" style="width:' + pct + '%;"></div></div>' +
+          '<div class="quiz-q-dots">' + dotsHtml + '</div>' +
+        '</div>' +
+
+        '<article class="quiz-question-card" data-subject="' + escapeHtml(q.subject) + '">' +
+          '<div class="unit-badges-left">' +
+            '<span class="badge badge-subject">' + escapeHtml(subjMeta.icon + " " + subjMeta.name) + '</span>' +
+            (q.conceptTag ? '<span class="badge badge-exam">📌 ' + escapeHtml(q.conceptTag) + '</span>' : '') +
+            '<span class="badge badge-tier2">' + escapeHtml(getDifficultyBadgeText(q.difficulty)) + '</span>' +
+            (q.sourceLabel ? '<span class="badge badge-time">📄 ' + escapeHtml(q.sourceLabel) + '</span>' : '') +
+          '</div>' +
+
+          '<div class="quiz-stem-text">' + (aq.currentIndex + 1) + '. ' + escapeHtml(q.stem) + '</div>' +
+          '<div class="quiz-options-grid">' + optionsHtml + '</div>' +
+          feedbackHtml +
+        '</article>' +
+
+        '<div class="quiz-runner-footer">' +
+          '<button type="button" class="btn-secondary" data-action="quiz-prev-q"' + (aq.currentIndex === 0 ? ' disabled style="opacity:0.5;"' : '') + '>⬅️ 上一題</button>' +
+          '<span class="quiz-hotkey-hint">⌨️ 快捷鍵：按 1–4 或 A–D 作答 ｜ Enter 下一題</span>' +
+          '<div style="display:flex;gap:0.55rem;flex-wrap:wrap;">' +
+            (!isLast
+              ? '<button type="button" class="btn-primary" data-action="quiz-next-q">下一題 ➡️</button>'
+              : '') +
+            ((isLast || !aq.instantFeedback)
+              ? '<button type="button" class="btn-quiz-cta" data-action="quiz-finish">🏁 交卷批改看成績</button>'
+              : '') +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderQuizAnalyticsHtml(profile) {
+    var analytics = (window.QuizEngine && typeof window.QuizEngine.getAnalytics === "function")
+      ? window.QuizEngine.getAnalytics(profile.id)
+      : {
+          totalAttempts: 0,
+          totalAnswered: 0,
+          totalCorrect: 0,
+          overallAccuracy: 0,
+          masteredCount: 0,
+          pendingWrongCount: 0,
+          subjectBreakdown: [],
+          weakUnits: [],
+          recentAttempts: []
+        };
+
+    var accVal = analytics.totalAnswered > 0 ? Math.round(analytics.overallAccuracy || 0) + "%" : "--";
+
+    var subjBarsHtml = "";
+    var subjList = Array.isArray(analytics.subjectBreakdown) ? analytics.subjectBreakdown : [];
+    if (subjList.length === 0) {
+      subjBarsHtml = '<p style="margin:0;color:var(--text-muted);font-size:0.88rem;">尚無答題紀錄，完成第一次測驗後將自動繪製各科正確率雷達條！</p>';
+    } else {
+      subjBarsHtml = '<div class="subject-bar-list">' +
+        subjList.map(function (s) {
+          var meta = getSubjectMeta(profile, s.subject);
+          var answered = s.answered || s.attempted || 0;
+          var pct = answered > 0 ? Math.round(s.accuracy || 0) : 0;
+          return (
+            '<div class="subject-bar-row" data-subject="' + escapeHtml(s.subject) + '">' +
+              '<div class="subject-bar-head">' +
+                '<span>' + escapeHtml((s.icon || meta.icon) + " " + (s.subjectName || meta.name)) + '</span>' +
+                '<span>' + (answered > 0 ? ('答對 ' + (s.correct || 0) + '/' + answered + ' 題（<strong>' + pct + '%</strong>）') : '尚未作答') + '</span>' +
+              '</div>' +
+              '<div class="accuracy-bar-track"><div class="accuracy-bar-fill" style="width:' + pct + '%;"></div></div>' +
+            '</div>'
+          );
+        }).join("") +
+      '</div>';
+    }
+
+    var weakUnitsHtml = "";
+    var weakUnits = Array.isArray(analytics.weakUnits) ? analytics.weakUnits : [];
+    if (weakUnits.length === 0) {
+      weakUnitsHtml =
+        '<div style="text-align:center;padding:1.25rem;color:var(--text-muted);font-size:0.9rem;">' +
+          '🌟 目前尚無高錯誤率弱點單元！多做幾回模擬考，系統會自動幫你揪出最需加強的觀念。' +
+        '</div>';
+    } else {
+      weakUnitsHtml = '<div class="weak-unit-rank-list">' +
+        weakUnits.slice(0, 6).map(function (wu, idx) {
+          var meta = getSubjectMeta(profile, wu.subject);
+          var concepts = Array.isArray(wu.topConcepts) ? wu.topConcepts.join("、") : "";
+          return (
+            '<div class="weak-unit-rank-item" data-subject="' + escapeHtml(wu.subject) + '">' +
+              '<div style="flex:1;min-width:200px;">' +
+                '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.25rem;">' +
+                  '<span class="badge" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);">#' + (idx + 1) + ' 錯 ' + wu.wrongCount + ' 次</span>' +
+                  '<span class="badge badge-subject">' + escapeHtml(meta.icon + " " + (wu.subjectName || meta.name)) + '</span>' +
+                  '<span class="badge badge-exam">正確率 ' + Math.round(wu.accuracy || 0) + '%</span>' +
+                '</div>' +
+                '<strong style="display:block;font-size:0.95rem;">' + escapeHtml(wu.unitTitle || wu.unitId) + '</strong>' +
+                (concepts ? '<span style="font-size:0.8rem;color:var(--text-secondary);">易錯知識點：' + escapeHtml(concepts) + '</span>' : '') +
+              '</div>' +
+              '<div style="display:flex;gap:0.45rem;flex-wrap:wrap;">' +
+                '<button type="button" class="btn-outline-brand" style="padding:0.38rem 0.78rem;font-size:0.8rem;" data-smart-plan-unit="' + escapeHtml(wu.unitId) + '">📅 排入本週計畫</button>' +
+                '<button type="button" class="btn-primary" style="padding:0.38rem 0.78rem;font-size:0.8rem;" data-start-unit-quiz="' + escapeHtml(wu.unitId) + '">📝 重練本單元</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("") +
+      '</div>';
+    }
+
+    var recentHtml = "";
+    var recent = Array.isArray(analytics.recentAttempts) ? analytics.recentAttempts : [];
+    if (recent.length === 0) {
+      recentHtml =
+        '<div style="text-align:center;padding:1.25rem;color:var(--text-muted);font-size:0.9rem;">' +
+          '🕒 還沒有測驗紀錄喔！<button type="button" class="btn-primary" style="margin-left:0.6rem;padding:0.35rem 0.85rem;font-size:0.82rem;" data-action="start-full-exam">🚀 立即開始第一次測驗</button>' +
+        '</div>';
+    } else {
+      recentHtml = '<div class="recent-attempts-list">' +
+        recent.slice(0, 10).map(function (att) {
+          var score = Math.round(att.score || 0);
+          var pillCls = score >= 80 ? "score-pill-high" : (score >= 60 ? "score-pill-mid" : "score-pill-low");
+          return (
+            '<div class="attempt-row-card">' +
+              '<div>' +
+                '<strong style="display:block;font-size:0.95rem;">' + escapeHtml(att.title || "線上段考測驗") + '</strong>' +
+                '<span style="font-size:0.8rem;color:var(--text-muted);">🕒 ' + escapeHtml(formatDateTimeShort(att.timestamp)) + ' ｜ 答對 ' + (att.correctCount || 0) + '/' + (att.totalCount || 0) + ' 題 ｜ 耗時 ' + formatDuration(att.durationSec || 0) + '</span>' +
+              '</div>' +
+              '<span class="score-pill ' + pillCls + '">' + score + ' 分</span>' +
+            '</div>'
+          );
+        }).join("") +
+      '</div>';
+    }
+
+    return (
+      '<div class="kpi-bento-grid">' +
+        '<div class="kpi-bento-card" style="--kpi-stripe:linear-gradient(90deg,#7c3aed,#ec4899);">' +
+          '<span class="kpi-label">📝 總測驗次數</span>' +
+          '<span class="kpi-value">' + (analytics.totalAttempts || 0) + ' 次</span>' +
+          '<span class="kpi-sub">自動記錄於本機學習庫</span>' +
+        '</div>' +
+        '<div class="kpi-bento-card" style="--kpi-stripe:linear-gradient(90deg,#2563eb,#06b6d4);">' +
+          '<span class="kpi-label">✍️ 累計作答題數</span>' +
+          '<span class="kpi-value">' + (analytics.totalAnswered || 0) + ' 題</span>' +
+          '<span class="kpi-sub">答對 ' + (analytics.totalCorrect || 0) + ' 題</span>' +
+        '</div>' +
+        '<div class="kpi-bento-card" style="--kpi-stripe:linear-gradient(90deg,#059669,#84cc16);">' +
+          '<span class="kpi-label">🎯 整體平均正確率</span>' +
+          '<span class="kpi-value">' + accVal + '</span>' +
+          '<span class="kpi-sub">已攻克精熟 ' + (analytics.masteredCount || 0) + ' 題</span>' +
+        '</div>' +
+        '<div class="kpi-bento-card" style="--kpi-stripe:linear-gradient(90deg,#f43f5e,#f97316);">' +
+          '<span class="kpi-label">⚡ 待攻克錯題數</span>' +
+          '<span class="kpi-value">' + (analytics.pendingWrongCount || 0) + ' 題</span>' +
+          '<span class="kpi-sub">連對 2 次即自動晉升已攻克</span>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="analytics-grid-2">' +
+        '<div class="analytics-section-card" style="margin-bottom:0;">' +
+          '<h3 class="analytics-section-title">📈 各科正確率色塊雷達</h3>' +
+          subjBarsHtml +
+        '</div>' +
+        '<div class="analytics-section-card" style="margin-bottom:0;">' +
+          '<h3 class="analytics-section-title">🔥 最需加強知識點／單元排行</h3>' +
+          weakUnitsHtml +
+        '</div>' +
+      '</div>' +
+
+      '<div class="analytics-section-card">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.85rem;">' +
+          '<h3 class="analytics-section-title" style="margin:0;">🕒 最近測驗紀錄清單</h3>' +
+          '<button type="button" class="btn-outline-brand" style="padding:0.35rem 0.85rem;font-size:0.82rem;" data-quiz-subtab="hub">🎯 繼續刷題衝分</button>' +
+        '</div>' +
+        recentHtml +
+      '</div>'
+    );
+  }
+
+  function ensureImporterDefaults(profile) {
+    var subjects = window.StudyPlanner.getSubjectsForProfile(profile);
+    var validSubj = subjects.some(function (s) { return s.id === uiState.importer.subject; });
+    if (!validSubj) {
+      uiState.importer.subject = subjects[0] ? subjects[0].id : "math";
+    }
+    var matchingUnits = window.StudyPlanner.queryUnits(profile, {
+      subject: uiState.importer.subject,
+      examPeriod: "all",
+      keyword: ""
+    });
+    var validUnit = matchingUnits.some(function (u) { return u.id === uiState.importer.unitId; });
+    if (!validUnit) {
+      var preferred = matchingUnits.find(function (u) { return u.examPeriod === profile.currentExamPeriod; }) || matchingUnits[0];
+      uiState.importer.unitId = preferred ? preferred.id : "";
+    }
+    if (!uiState.importer.sourceLabel) {
+      uiState.importer.sourceLabel = shortenSchoolName(profile.schoolName) + " 自訂匯入考卷";
+    }
+    return { subjects: subjects, units: matchingUnits };
+  }
+
+  function runImporterPreview(profile) {
+    if (!window.ExamImporter || typeof window.ExamImporter.parseRawText !== "function") {
+      showToast("⚠️ 考卷解析器尚未載入完成。");
+      return null;
+    }
+    var rawText = (uiState.importer.rawText || "").trim();
+    if (!rawText) {
+      uiState.importer.previewResult = null;
+      return null;
+    }
+    var subjId = uiState.importer.subject || "math";
+    var pubId = (profile.editions && profile.editions[subjId]) || "hanlin";
+    var res = window.ExamImporter.parseRawText(rawText, {
+      stage: profile.stage,
+      grade: profile.grade,
+      semester: profile.semester,
+      examPeriod: profile.currentExamPeriod || "exam2",
+      subject: subjId,
+      unitId: uiState.importer.unitId || "",
+      publisher: pubId,
+      sourceLabel: uiState.importer.sourceLabel || (shortenSchoolName(profile.schoolName) + " 自訂考卷")
+    });
+    uiState.importer.previewResult = res;
+    return res;
+  }
+
+  function renderQuizImporterHtml(profile) {
+    var lists = ensureImporterDefaults(profile);
+    var subjectOpts = lists.subjects.map(function (s) {
+      return '<option value="' + escapeHtml(s.id) + '"' + (uiState.importer.subject === s.id ? " selected" : "") + '>' + escapeHtml(s.icon + " " + s.name) + '</option>';
+    }).join("");
+
+    var unitOpts = lists.units.length > 0
+      ? lists.units.map(function (u) {
+          return '<option value="' + escapeHtml(u.id) + '"' + (uiState.importer.unitId === u.id ? " selected" : "") + '>' + escapeHtml("[" + u.examPeriodShortName + "] " + u.displayTitle) + '</option>';
+        }).join("")
+      : '<option value="">目前科目通用單元</option>';
+
+    var preview = uiState.importer.previewResult;
+    var previewHtml = "";
+
+    if (!preview) {
+      previewHtml =
+        '<div class="empty-state-box" style="padding:2rem 1.2rem;">' +
+          '<div class="empty-state-icon">✨</div>' +
+          '<h4 style="margin:0 0 0.4rem;">即時考卷解析預覽區</h4>' +
+          '<p style="margin:0 0 1rem;font-size:0.86rem;color:var(--text-secondary);">點左側「✨ 載入示範考卷」立即體驗，或從學校 PDF／Word 考卷直接複製貼上，系統會自動拆出題幹、ABCD 選項、解答與解析！</p>' +
+          '<button type="button" class="btn-outline-brand" data-action="load-sample-exam">✨ 載入示範考卷試試看</button>' +
+        '</div>';
+    } else {
+      var parsedQs = Array.isArray(preview.questions) ? preview.questions : [];
+      var warnings = Array.isArray(preview.warnings) ? preview.warnings : [];
+      var stats = preview.stats || { parsedCount: parsedQs.length, withAnswerCount: parsedQs.length };
+
+      var warnHtml = warnings.length > 0
+        ? '<div class="importer-warning-box">⚠️ 解析提醒：' + escapeHtml(warnings.join("；")) + '</div>'
+        : "";
+
+      var cardsHtml = parsedQs.length > 0
+        ? '<div class="importer-preview-list">' +
+            parsedQs.map(function (pq, idx) {
+              var opts = Array.isArray(pq.options) ? pq.options : [];
+              return (
+                '<div class="importer-preview-card">' +
+                  '<div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.35rem;flex-wrap:wrap;">' +
+                    '<strong>第 ' + (idx + 1) + ' 題</strong>' +
+                    '<span class="badge badge-tier1">正解：(' + (OPTION_LETTERS[pq.answerIndex] || "A") + ')</span>' +
+                  '</div>' +
+                  '<p style="margin:0 0 0.45rem;font-size:0.9rem;font-weight:700;">' + escapeHtml(pq.stem) + '</p>' +
+                  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.3rem;font-size:0.82rem;color:var(--text-secondary);">' +
+                    opts.map(function (o, oIdx) {
+                      var isAns = oIdx === pq.answerIndex;
+                      return '<div style="' + (isAns ? "color:var(--tier1-text);font-weight:800;" : "") + '">(' + OPTION_LETTERS[oIdx] + ') ' + escapeHtml(o) + '</div>';
+                    }).join("") +
+                  '</div>' +
+                  (pq.explanation ? '<p style="margin:0.45rem 0 0;font-size:0.8rem;color:var(--text-muted);">📖 解析：' + escapeHtml(pq.explanation) + '</p>' : '') +
+                '</div>'
+              );
+            }).join("") +
+          '</div>'
+        : '<p style="color:var(--danger-text);font-weight:700;">尚未偵測到符合格式的選擇題，請確認包含題號（如 1.）與四個選項 (A)(B)(C)(D)。</p>';
+
+      previewHtml =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">' +
+          '<strong style="font-size:1rem;">🔍 解析結果：成功辨識 ' + stats.parsedCount + ' 題（含解答 ' + stats.withAnswerCount + ' 題）</strong>' +
+        '</div>' +
+        warnHtml +
+        cardsHtml +
+        (parsedQs.length > 0
+          ? '<div style="margin-top:1rem;display:flex;gap:0.6rem;flex-wrap:wrap;">' +
+              '<button type="button" class="btn-quiz-cta" style="flex:1;" data-action="commit-imported-questions">💾 確認寫入題庫並可立刻開考（' + parsedQs.length + ' 題）</button>' +
+            '</div>'
+          : '');
+    }
+
+    var justImportedBanner = uiState.importer.lastImportedCount > 0
+      ? '<div class="auto-stage-strip" style="margin-top:0;margin-bottom:1.15rem;">' +
+          '<div class="auto-stage-left">' +
+            '<p class="auto-stage-text">🎉 剛成功寫入 <strong>' + uiState.importer.lastImportedCount + ' 題</strong>自訂考卷進本地資料庫！現在就能馬上開考並自動記錄錯題！</p>' +
+          '</div>' +
+          '<button type="button" class="btn-quiz-cta" data-action="start-last-imported">🚀 立刻開考剛匯入的題目</button>' +
+        '</div>'
+      : "";
+
+    // 列出使用者已自訂匯入的題目供管理
+    var customQs = [];
+    if (window.QuizEngine && typeof window.QuizEngine.getAllQuestions === "function") {
+      var allProfileQs = window.QuizEngine.getAllQuestions({ stage: profile.stage, grade: profile.grade });
+      customQs = allProfileQs.filter(function (q) {
+        return Boolean(q.isCustom) || String(q.id || "").indexOf("custom-") === 0;
+      });
+    }
+
+    var customManageHtml = customQs.length > 0
+      ? '<div class="analytics-section-card" style="margin-top:1.25rem;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.8rem;">' +
+            '<h3 class="analytics-section-title" style="margin:0;">🗂️ 本年級已匯入的自訂考卷題庫（共 ' + customQs.length + ' 題）</h3>' +
+            '<button type="button" class="btn-primary" style="padding:0.4rem 0.9rem;font-size:0.84rem;" data-action="start-all-custom-quiz">📝 開考全部自訂題目</button>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:0.55rem;">' +
+            customQs.slice(0, 12).map(function (cq) {
+              var sMeta = getSubjectMeta(profile, cq.subject);
+              return (
+                '<div class="attempt-row-card">' +
+                  '<div style="flex:1;min-width:200px;">' +
+                    '<span class="badge badge-subject" style="margin-right:0.4rem;">' + escapeHtml(sMeta.icon + " " + sMeta.name) + '</span>' +
+                    '<span style="font-size:0.88rem;font-weight:700;">' + escapeHtml(String(cq.stem || "").slice(0, 68)) + (String(cq.stem || "").length > 68 ? "…" : "") + '</span>' +
+                  '</div>' +
+                  '<button type="button" class="btn-secondary" style="padding:0.28rem 0.65rem;font-size:0.78rem;color:var(--danger-text);" data-delete-custom-q="' + escapeHtml(cq.id) + '">🗑️ 刪除</button>' +
+                '</div>'
+              );
+            }).join("") +
+          '</div>' +
+        '</div>'
+      : "";
+
+    return (
+      justImportedBanner +
+      '<div class="importer-layout">' +
+        '<div class="importer-card">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.85rem;">' +
+            '<h3 style="margin:0;font-size:1.15rem;font-weight:900;">📥 貼上學校考卷文字 ➔ 秒變互動網頁題庫</h3>' +
+            '<button type="button" class="btn-study-note-toggle" data-action="load-sample-exam">✨ 載入示範考卷</button>' +
+          '</div>' +
+          '<p style="margin:0 0 0.9rem;font-size:0.85rem;color:var(--text-secondary);">支援台灣段考常見格式：<code>1.</code> / <code>(1)</code>、選項 <code>(A)(B)(C)(D)</code> 或 <code>A. B. C. D.</code>、行內答案或文末 <code>解答：1.B 2.A</code> 與 <code>解析：...</code>。</p>' +
+
+          '<div class="form-grid-2">' +
+            '<div class="form-field">' +
+              '<label for="imp-subject">選擇歸屬科目</label>' +
+              '<select id="imp-subject" class="form-control">' + subjectOpts + '</select>' +
+            '</div>' +
+            '<div class="form-field">' +
+              '<label for="imp-unit">對應課綱單元</label>' +
+              '<select id="imp-unit" class="form-control">' + unitOpts + '</select>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="form-field" style="margin-bottom:0.85rem;">' +
+            '<label for="imp-source">考卷來源標籤（方便日後複習辨識）</label>' +
+            '<input type="text" id="imp-source" class="form-control" value="' + escapeHtml(uiState.importer.sourceLabel) + '" placeholder="例如：左營國中 115上 二段數學卷" maxlength="50" />' +
+          '</div>' +
+
+          '<div class="form-field" style="margin-bottom:0.9rem;">' +
+            '<label for="importer-raw-textarea">貼上考卷文字內容</label>' +
+            '<textarea id="importer-raw-textarea" class="importer-textarea" placeholder="在此貼上從 PDF／Word／網頁複製的段考選擇題文字...&#10;&#10;範例：&#10;1. 下列何者為質數？&#10;(A) 1 (B) 21 (C) 29 (D) 33&#10;解答：1.C">' + escapeHtml(uiState.importer.rawText) + '</textarea>' +
+          '</div>' +
+
+          '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;">' +
+            '<button type="button" class="btn-primary" data-action="parse-exam-preview">🔍 即時解析預覽</button>' +
+            '<button type="button" class="btn-secondary" data-action="clear-importer">🧹 清空內容</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="importer-card">' +
+          previewHtml +
+        '</div>' +
+      '</div>' +
+      customManageHtml
+    );
+  }
+
+  function renderQuizViewContent() {
+    var container = document.getElementById("quiz-view-container");
+    if (!container || !window.StudyPlanner) return;
+    var profile = window.StudyPlanner.getActiveProfile();
+
+    if (uiState.quizSubTab === "runner") {
+      container.innerHTML = renderQuizRunnerHtml(profile);
+    } else if (uiState.quizSubTab === "analytics") {
+      container.innerHTML = renderQuizAnalyticsHtml(profile);
+    } else if (uiState.quizSubTab === "importer") {
+      container.innerHTML = renderQuizImporterHtml(profile);
+    } else {
+      container.innerHTML = renderQuizHubHtml(profile);
+    }
+  }
+
+  function renderQuizPanel() {
+    renderQuizSubnav();
+    renderQuizViewContent();
+  }
+
+  // =========================================================================
+  // 分頁 ③：🏆 本週練習計畫（週一～週日打卡表）
   // =========================================================================
 
   function renderWeeklyPlanPanel() {
@@ -918,14 +2143,13 @@
     var daysEl = document.getElementById("week-days-container");
     if (!heroEl || !configEl || !daysEl) return;
 
-    // SVG 進度圓環計算 (r=38 -> 圓周約 238.76)
     var radius = 38;
     var circumference = 2 * Math.PI * radius;
     var offset = circumference - (stats.completionRate / 100) * circumference;
 
     var defaultGreeting = profile.stage === "es"
       ? "🌟 每天破關 1～2 個小任務打勾撒花，輕鬆累積超強實力迎接期末考！"
-      : "🎯 穩定推進每日闖關進度，先看觀念再刷題，段考複習全制霸！";
+      : "🎯 穩定推進每日闖關進度，先看免登入重點再站內刷題，段考複習全制霸！";
     var encouragementText = uiState.lastEncouragement || defaultGreeting;
     var rankInfo = getArcadeRankInfo(stats.completionRate, stats.totalTasks);
 
@@ -950,7 +2174,7 @@
           '<div class="plan-stat-pills">' +
             '<span class="stat-pill">✅ 破關任務：' + stats.completedTasks + ' / ' + stats.totalTasks + ' 關</span>' +
             '<span class="stat-pill">⏱️ 累積時數：' + stats.completedMinutes + ' / ' + stats.totalMinutes + ' 分鐘</span>' +
-            '<span class="stat-pill">⚡ 錯題秘笈：' + weakUnits.length + ' 單元</span>' +
+            '<span class="stat-pill">⚡ 待加強單元：' + weakUnits.length + ' 個</span>' +
           '</div>' +
         '</div>' +
         '<div>' +
@@ -958,7 +2182,6 @@
         '</div>' +
       '</div>';
 
-    // 排程設定面板
     var subjects = window.StudyPlanner.getSubjectsForProfile(profile);
     var examPeriods = getExamPeriodsForStage(profile.stage);
     var priorityList = Array.isArray(profile.prioritySubjects) ? profile.prioritySubjects : [];
@@ -990,7 +2213,7 @@
     configEl.innerHTML =
       '<div class="schedule-config-card">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">' +
-          '<strong style="font-size:1rem;">⚙️ 智慧課表排程設定（自動優先納入「錯題與待加強本」單元）</strong>' +
+          '<strong style="font-size:1rem;">⚙️ 智慧課表排程設定（自動優先納入「錯題資料庫」弱點單元）</strong>' +
         '</div>' +
         '<div class="schedule-config-grid">' +
           '<div class="config-field">' +
@@ -1015,7 +2238,6 @@
         '</div>' +
       '</div>';
 
-    // 週一～週日 7 天卡片
     var stepIconMap = { video: "🎬", practice: "✍️", exam: "📝", review: "🔖" };
     var days = Array.isArray(plan.days) ? plan.days : [];
 
@@ -1030,7 +2252,7 @@
 
       var tasksHtml = "";
       if (tasks.length === 0) {
-        tasksHtml = '<div class="day-empty-hint">今日尚無排定任務，可從「📍 依進度找資源」挑選單元加入，或點擊上方智慧重排！</div>';
+        tasksHtml = '<div class="day-empty-hint">今日尚無排定任務，可從「🗺️ 依進度找資源」挑選單元加入，或點擊上方智慧重排！</div>';
       } else {
         tasksHtml = '<div class="day-tasks-list">' +
           tasks.map(function (task) {
@@ -1038,6 +2260,9 @@
             var sUrl = safeExternalUrl(task.directSearchUrl);
             var sIcon = stepIconMap[task.stepType] || "📌";
             var navText = cleanTemplateResidue(task.navigationGuide);
+            var unitQs = (window.QuizEngine && task.unitId)
+              ? window.QuizEngine.getAllQuestions({ unitId: task.unitId })
+              : [];
 
             return (
               '<div class="plan-task-item ' + (task.done ? "task-done" : "") + '" data-subject="' + escapeHtml(task.subject) + '">' +
@@ -1055,7 +2280,9 @@
                   '<h4 class="task-title">' + escapeHtml(cleanTemplateResidue(task.unitTitle)) + '</h4>' +
                   (navText ? '<p style="margin:0 0 0.45rem;font-size:0.77rem;color:var(--text-secondary);">' + escapeHtml(navText) + '</p>' : '') +
                   '<div class="platform-links-row">' +
-                    '<a class="ext-link-btn ext-link-primary" href="' + escapeHtml(pUrl) + '" target="_blank" rel="noopener noreferrer">🚀 開啟' + escapeHtml(task.platformShortName || task.platformName) + '</a>' +
+                    (unitQs.length > 0
+                      ? '<button type="button" class="ext-link-btn ext-link-primary" data-start-unit-quiz="' + escapeHtml(task.unitId) + '">📝 站內直接刷題 (' + unitQs.length + ')</button>'
+                      : '<a class="ext-link-btn ext-link-primary" href="' + escapeHtml(pUrl) + '" target="_blank" rel="noopener noreferrer">🚀 開啟' + escapeHtml(task.platformShortName || task.platformName) + '</a>') +
                     '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(sUrl) + '" target="_blank" rel="noopener noreferrer">🔍 直搜此單元</a>' +
                     '<button type="button" class="search-clear-btn" style="position:static;transform:none;margin-left:auto;" data-remove-task="' + escapeHtml(task.id) + '" title="從本週課表移除此任務">✕</button>' +
                   '</div>' +
@@ -1082,13 +2309,29 @@
   }
 
   // =========================================================================
-  // 分頁 ③：錯題與待加強本 (Weak Units Notebook)
+  // 分頁 ④：⚡ 錯題資料庫 (自動收錄互動錯題清單 ＋ 單元待加強筆記本)
   // =========================================================================
 
   function renderWeakNotebookPanel() {
     if (!window.StudyPlanner) return;
     var profile = window.StudyPlanner.getActiveProfile();
     var weakItems = window.StudyPlanner.getWeakUnits(profile.id);
+    var subjects = window.StudyPlanner.getSubjectsForProfile(profile);
+
+    var allWrongRaw = (window.QuizEngine && typeof window.QuizEngine.getWrongQuestions === "function")
+      ? window.QuizEngine.getWrongQuestions(profile.id, { includeMastered: true })
+      : [];
+    var allWrongEntries = (Array.isArray(allWrongRaw) ? allWrongRaw : []).map(normalizeWrongEntry).filter(Boolean);
+
+    var pendingWrongEntries = allWrongEntries.filter(function (e) { return !e.stat.mastered; });
+    var masteredWrongCount = allWrongEntries.length - pendingWrongEntries.length;
+
+    // 依篩選條件過濾互動錯題
+    var filteredWrongEntries = allWrongEntries.filter(function (e) {
+      if (!uiState.weakFilter.includeMastered && e.stat.mastered) return false;
+      if (uiState.weakFilter.subject !== "all" && e.q.subject !== uiState.weakFilter.subject) return false;
+      return true;
+    });
 
     var headerEl = document.getElementById("weak-header-container");
     var listEl = document.getElementById("weak-list-container");
@@ -1097,33 +2340,135 @@
     headerEl.innerHTML =
       '<div class="weak-header-card">' +
         '<div>' +
-          '<h2 style="margin:0 0 0.25rem;font-size:1.25rem;font-weight:800;">🔖 ' + escapeHtml(profile.nickname) + ' 的錯題與待加強筆記本</h2>' +
-          '<p style="margin:0;font-size:0.88rem;color:var(--text-secondary);">目前共標記 <strong>' + weakItems.length + '</strong> 個需要重點複習的單元。寫下常犯錯因，點擊右側按鈕即可優先排入本週練習課表！</p>' +
+          '<h2 style="margin:0 0 0.25rem;font-size:1.28rem;font-weight:900;">⚡ ' + escapeHtml(profile.nickname) + ' 的互動錯題資料庫＆待加強筆記本</h2>' +
+          '<p style="margin:0;font-size:0.88rem;color:var(--text-secondary);">' +
+            '🎯 互動錯題庫：<strong>' + pendingWrongEntries.length + ' 題待攻克</strong>（已攻克 ' + masteredWrongCount + ' 題）｜ ' +
+            '🔖 單元待加強筆記：<strong>' + weakItems.length + ' 個單元</strong>' +
+          '</p>' +
         '</div>' +
-        '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;">' +
+        '<div style="display:flex;gap:0.55rem;flex-wrap:wrap;">' +
+          (pendingWrongEntries.length > 0
+            ? '<button type="button" class="btn-quiz-cta" data-action="start-wrong-review">🔥 重練全部待複習錯題（' + pendingWrongEntries.length + ' 題）</button>'
+            : '<button type="button" class="btn-quiz-cta" data-action="goto-quiz-hub">📝 前往線上段考刷題</button>') +
           (weakItems.length > 0
-            ? '<button type="button" class="btn-primary" data-action="prioritize-weak-to-plan">⚡ 將待加強單元優先重排入本週計畫</button>'
+            ? '<button type="button" class="btn-outline-brand" data-action="prioritize-weak-to-plan">📅 待加強單元排入本週計畫</button>'
             : '') +
-          '<button type="button" class="btn-outline-brand" data-action="goto-explore">📍 去單元列表挑選標記</button>' +
         '</div>' +
       '</div>';
 
-    if (weakItems.length === 0) {
-      listEl.innerHTML =
-        '<div class="empty-state-box">' +
-          '<div class="empty-state-icon">🎉</div>' +
-          '<h3>目前還沒有標記任何待加強或錯題單元</h3>' +
-          '<p style="color:var(--text-secondary);max-width:520px;margin:0 auto 1.2rem;">當女兒在學校小考、習作或線上練習遇到常錯觀念時，可在「📍 依進度找資源」點擊「🔖 標記待加強」並記錄錯因，這裡就會集中整理並支援一鍵重練！</p>' +
-          '<div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">' +
-            '<button type="button" class="btn-primary" data-action="goto-explore">📍 前往依進度找資源</button>' +
-            '<button type="button" class="btn-secondary" data-action="add-sample-weak">💡 示範：將目前進度首個單元加入錯題本體驗</button>' +
-          '</div>' +
-        '</div>';
-      return;
+    // Section 1: 🎯 自動收錄的互動錯題清單
+    var subjFilterBtns = [
+      '<button type="button" class="subject-pill ' + (uiState.weakFilter.subject === "all" ? "active" : "") + '" style="padding:0.35rem 0.78rem;font-size:0.82rem;" data-weak-subj-filter="all">全部科目</button>'
+    ];
+    for (var i = 0; i < subjects.length; i++) {
+      var sb = subjects[i];
+      var cnt = allWrongEntries.filter(function (e) {
+        return e.q.subject === sb.id && (uiState.weakFilter.includeMastered || !e.stat.mastered);
+      }).length;
+      subjFilterBtns.push(
+        '<button type="button" class="subject-pill ' + (uiState.weakFilter.subject === sb.id ? "active" : "") + '" style="padding:0.35rem 0.78rem;font-size:0.82rem;" data-subject="' + escapeHtml(sb.id) + '" data-weak-subj-filter="' + escapeHtml(sb.id) + '">' +
+          escapeHtml(sb.icon + " " + sb.name) + ' (' + cnt + ')' +
+        '</button>'
+      );
     }
 
-    listEl.innerHTML =
-      '<div class="weak-list-grid">' +
+    var wrongFilterBarHtml =
+      '<div class="wrong-q-filter-bar">' +
+        '<div class="subject-tabs">' + subjFilterBtns.join("") + '</div>' +
+        '<label class="mastered-toggle-label">' +
+          '<input type="checkbox" id="chk-show-mastered"' + (uiState.weakFilter.includeMastered ? " checked" : "") + ' />' +
+          '<span>顯示已攻克題目（' + masteredWrongCount + '）</span>' +
+        '</label>' +
+      '</div>';
+
+    var wrongCardsHtml = "";
+    if (filteredWrongEntries.length === 0) {
+      wrongCardsHtml =
+        '<div class="empty-state-box" style="padding:2rem 1.25rem;margin-bottom:1.5rem;">' +
+          '<div class="empty-state-icon">🎯</div>' +
+          '<h3 style="margin:0 0 0.35rem;">' + (allWrongEntries.length === 0 ? "目前尚未收錄任何互動錯題" : "此篩選條件下沒有待複習錯題！") + '</h3>' +
+          '<p style="color:var(--text-secondary);max-width:520px;margin:0 auto 1rem;font-size:0.88rem;">在「📝 線上段考與分析」作答時，只要答錯就會自動收錄到此處，連對 2 次就會自動標記「已攻克」！</p>' +
+          '<button type="button" class="btn-primary" data-action="start-full-exam">🚀 開始一場段考測驗揪出盲點</button>' +
+        '</div>';
+    } else {
+      wrongCardsHtml = '<div class="wrong-q-grid">' +
+        filteredWrongEntries.map(function (entry) {
+          var q = entry.q;
+          var st = entry.stat || {};
+          var opts = Array.isArray(q.options) ? q.options : [];
+          var lastSel = typeof st.lastSelectedIndex === "number" ? st.lastSelectedIndex : -1;
+          var lastSelText = (lastSel >= 0 && opts[lastSel] !== undefined)
+            ? "(" + OPTION_LETTERS[lastSel] + ") " + opts[lastSel]
+            : "尚未記錄";
+          var correctText = opts[q.answerIndex] !== undefined
+            ? "(" + OPTION_LETTERS[q.answerIndex] + ") " + opts[q.answerIndex]
+            : "(" + OPTION_LETTERS[q.answerIndex] + ")";
+          var sMeta = getSubjectMeta(profile, q.subject);
+          var isMastered = Boolean(st.mastered);
+
+          return (
+            '<article class="wrong-q-card ' + (isMastered ? "is-mastered" : "") + '" data-subject="' + escapeHtml(q.subject) + '">' +
+              '<div class="unit-meta-row" style="margin-bottom:0;">' +
+                '<div class="unit-badges-left">' +
+                  '<span class="badge badge-subject">' + escapeHtml(sMeta.icon + " " + sMeta.name) + '</span>' +
+                  (q.conceptTag ? '<span class="badge badge-exam">📌 ' + escapeHtml(q.conceptTag) + '</span>' : '') +
+                  '<span class="badge" style="background:var(--danger-bg);color:var(--danger-text);border-color:var(--danger-border);">❌ 錯 ' + (st.wrongCount || 1) + ' 次</span>' +
+                  '<span class="badge badge-tier3">🔥 連對 ' + (st.streak || 0) + '/2</span>' +
+                  (isMastered
+                    ? '<span class="badge badge-tier1">✅ 已攻克</span>'
+                    : '<span class="badge badge-tier2">📅 下次複習：' + escapeHtml(formatShortDate(st.nextReviewAt)) + '</span>') +
+                '</div>' +
+                (q.sourceLabel ? '<span class="badge badge-time">' + escapeHtml(q.sourceLabel) + '</span>' : '') +
+              '</div>' +
+
+              '<p class="wrong-q-stem">' + escapeHtml(q.stem) + '</p>' +
+
+              '<div class="wrong-compare-box">' +
+                '<div class="wrong-ans-pill">❌ 上次誤選：' + escapeHtml(lastSelText) + '</div>' +
+                '<div class="correct-ans-pill">✅ 正確答案：' + escapeHtml(correctText) + '</div>' +
+              '</div>' +
+
+              (q.explanation
+                ? '<div class="wrong-q-explanation"><strong>📖 詳細解析：</strong>' + escapeHtml(q.explanation) +
+                    (q.trapTip ? '<div style="margin-top:0.35rem;color:var(--tier2-text);font-weight:700;">⚠️ 陷阱提醒：' + escapeHtml(q.trapTip) + '</div>' : '') +
+                  '</div>'
+                : '') +
+
+              '<div>' +
+                '<label for="q-note-input-' + escapeHtml(q.id) + '" style="display:block;font-size:0.82rem;font-weight:800;color:var(--text-secondary);margin-bottom:0.3rem;">📝 自訂錯題心得筆記：</label>' +
+                '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
+                  '<input type="text" id="q-note-input-' + escapeHtml(q.id) + '" class="form-control" style="flex:1;min-width:200px;" data-q-note-input="' + escapeHtml(q.id) + '" value="' + escapeHtml(entry.note || "") + '" placeholder="寫下自己這題為什麼看錯或必背提醒..." />' +
+                  '<button type="button" class="btn-primary" style="padding:0.45rem 0.9rem;font-size:0.82rem;" data-save-q-note="' + escapeHtml(q.id) + '">💾 儲存心得</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:0.65rem;border-top:2px dashed var(--border-subtle);gap:0.55rem;flex-wrap:wrap;">' +
+                '<button type="button" class="btn-outline-brand" style="padding:0.38rem 0.85rem;font-size:0.82rem;" data-retry-single-wrong="' + escapeHtml(q.id) + '">📝 立即重練這題</button>' +
+                '<button type="button" class="' + (isMastered ? "btn-secondary" : "btn-primary") + '" style="padding:0.38rem 0.85rem;font-size:0.82rem;" data-toggle-q-mastered="' + escapeHtml(q.id) + '" data-next-mastered="' + (!isMastered ? "true" : "false") + '">' +
+                  (isMastered ? "↩️ 重新加入待複習" : "✅ 標記已攻克") +
+                '</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join("") +
+      '</div>';
+    }
+
+    // Section 2: 🔖 單元待加強筆記本（完整保留既有功能）
+    var unitWeakHtml = "";
+    if (weakItems.length === 0) {
+      unitWeakHtml =
+        '<div class="empty-state-box" style="padding:1.85rem 1.25rem;">' +
+          '<div class="empty-state-icon">🔖</div>' +
+          '<h3 style="margin:0 0 0.35rem;">尚無手動標記的待加強單元</h3>' +
+          '<p style="color:var(--text-secondary);max-width:520px;margin:0 auto 1rem;font-size:0.88rem;">當答錯題目時系統會自動幫你標記對應單元，你也可以在「🗺️ 依進度找資源」手動標記單元並寫下訂正筆記。</p>' +
+          '<div style="display:flex;justify-content:center;gap:0.7rem;flex-wrap:wrap;">' +
+            '<button type="button" class="btn-outline-brand" data-action="goto-explore">🗺️ 前往依進度找資源</button>' +
+            '<button type="button" class="btn-secondary" data-action="add-sample-weak">💡 加入示範單元筆記</button>' +
+          '</div>' +
+        '</div>';
+    } else {
+      unitWeakHtml = '<div class="weak-list-grid">' +
         weakItems.map(function (entry) {
           var u = entry.unit;
           if (!u) {
@@ -1142,6 +2487,7 @@
           var loop = Array.isArray(u.learningLoop) ? u.learningLoop : [];
           var videoStep = loop[0] && loop[0].platforms && loop[0].platforms[0] ? loop[0].platforms[0] : null;
           var practiceStep = loop[1] && loop[1].platforms && loop[1].platforms[0] ? loop[1].platforms[0] : null;
+          var uQs = window.QuizEngine ? window.QuizEngine.getAllQuestions({ unitId: entry.unitId }) : [];
 
           return (
             '<article class="weak-item-card" data-subject="' + escapeHtml(u.subject) + '">' +
@@ -1151,12 +2497,12 @@
                 '<span class="badge badge-publisher" style="background-color:' + escapeHtml(pub.color || "#64748b") + ';">' + escapeHtml(pub.shortName || pub.name) + '</span>' +
               '</div>' +
               '<div>' +
-                '<h3 style="margin:0 0 0.25rem;font-size:1.1rem;font-weight:800;">' + escapeHtml(cleanTemplateResidue(u.displayTitle)) + '</h3>' +
+                '<h3 style="margin:0 0 0.25rem;font-size:1.08rem;font-weight:800;">' + escapeHtml(cleanTemplateResidue(u.displayTitle)) + '</h3>' +
                 '<p style="margin:0;font-size:0.82rem;color:var(--text-secondary);">108課綱概念：' + escapeHtml(u.coreTopic) + '</p>' +
               '</div>' +
 
               '<div>' +
-                '<label for="weak-note-box-' + escapeHtml(entry.unitId) + '" style="display:block;font-size:0.82rem;font-weight:700;color:var(--text-secondary);margin-bottom:0.3rem;">📝 易錯觀念與訂正心得筆記：</label>' +
+                '<label for="weak-note-box-' + escapeHtml(entry.unitId) + '" style="display:block;font-size:0.82rem;font-weight:700;color:var(--text-secondary);margin-bottom:0.3rem;">📝 單元易錯觀念與訂正心得：</label>' +
                 '<textarea id="weak-note-box-' + escapeHtml(entry.unitId) + '" class="weak-note-textarea" data-weak-note-input="' + escapeHtml(entry.unitId) + '" placeholder="寫下常錯的地方，考前複習一眼看懂...">' + escapeHtml(entry.note || "") + '</textarea>' +
                 '<div class="quick-note-tags" style="margin-top:0.4rem;">' +
                   QUICK_WEAK_TAGS.slice(0, 3).map(function (t) {
@@ -1167,22 +2513,35 @@
 
               '<div class="platform-links-row">' +
                 '<button type="button" class="btn-primary" style="padding:0.4rem 0.85rem;font-size:0.8rem;" data-save-weak-note="' + escapeHtml(entry.unitId) + '">💾 儲存筆記</button>' +
+                (uQs.length > 0 ? '<button type="button" class="btn-quiz-cta" style="padding:0.38rem 0.8rem;font-size:0.8rem;" data-start-unit-quiz="' + escapeHtml(entry.unitId) + '">📝 站內刷本單元 (' + uQs.length + ')</button>' : '') +
                 (videoStep ? '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(safeExternalUrl(videoStep.directSearchUrl)) + '" target="_blank" rel="noopener noreferrer">🎬 重看觀念短片</a>' : '') +
-                (practiceStep ? '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(safeExternalUrl(practiceStep.platformUrl)) + '" target="_blank" rel="noopener noreferrer">✍️ 開啟' + escapeHtml(practiceStep.shortName) + '補救</a>' : '') +
+                (practiceStep ? '<a class="ext-link-btn ext-link-search" href="' + escapeHtml(safeExternalUrl(practiceStep.platformUrl)) + '" target="_blank" rel="noopener noreferrer">✍️ 開啟' + escapeHtml(practiceStep.shortName) + '</a>' : '') +
               '</div>' +
 
               '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:0.65rem;border-top:1px solid var(--border-subtle);gap:0.5rem;flex-wrap:wrap;">' +
                 '<button type="button" class="btn-outline-brand" style="padding:0.35rem 0.8rem;font-size:0.8rem;" data-add-weak-today="' + escapeHtml(entry.unitId) + '">➕ 加入今日練習課表</button>' +
-                '<button type="button" class="btn-secondary" style="padding:0.35rem 0.8rem;font-size:0.8rem;" data-remove-weak="' + escapeHtml(entry.unitId) + '">🎉 已精熟（移出待加強）</button>' +
+                '<button type="button" class="btn-secondary" style="padding:0.35rem 0.8rem;font-size:0.8rem;" data-remove-weak="' + escapeHtml(entry.unitId) + '">🎉 已精熟（移出）</button>' +
               '</div>' +
             '</article>'
           );
         }).join("") +
       '</div>';
+    }
+
+    listEl.innerHTML =
+      '<div class="wrong-db-section-header" style="margin-top:0;">' +
+        '<h3>🎯 自動收錄的互動錯題清單</h3>' +
+      '</div>' +
+      wrongFilterBarHtml +
+      wrongCardsHtml +
+      '<div class="wrong-db-section-header">' +
+        '<h3>🔖 單元待加強筆記本（共 ' + weakItems.length + ' 個單元）</h3>' +
+      '</div>' +
+      unitWeakHtml;
   }
 
   // =========================================================================
-  // 分頁 ④：學校＆各科版本設定 + 版本查詢傳送門 + OpenID 指南
+  // 分頁 ⑤：🎨 學校＆各科版本設定 + 版本查詢傳送門 + OpenID 指南
   // =========================================================================
 
   function renderPortalsAndOpenIdHtml() {
@@ -1203,12 +2562,12 @@
     var openIdHtml =
       '<div class="settings-card" style="margin-bottom:0;">' +
         '<h3>🔑 教育雲端帳號（高雄市 OpenID）免費登入教學</h3>' +
-        '<p class="settings-desc">均一、因材網、學習吧、酷英網與臺北酷課雲皆支援學校發放的 OpenID 免費一鍵登入，完全免付費、免額外註冊：</p>' +
+        '<p class="settings-desc">站內預載題庫與速讀卡完全免登入；如需延伸使用均一、因材網、學習吧或酷英網，支援學校 OpenID 免費一鍵登入：</p>' +
         '<ol class="openid-steps">' +
-          '<li>點擊任一學習平台右上角的<strong>「登入」</strong>按鈕。</li>' +
+          '<li>點擊學習平台右上角的<strong>「登入」</strong>按鈕。</li>' +
           '<li>選擇<strong>「使用教育雲端帳號」</strong>或<strong>「縣市帳號（OpenID）登入」</strong>。</li>' +
-          '<li>縣市點選<strong>「高雄市」</strong>（高雄市政府教育局單一簽入入口），輸入學校資訊課發給女兒的學生帳號與密碼即可暢行所有題庫與 AI 口說批改！</li>' +
-          '<li>若暫時忘記學校 OpenID，<strong>均一教育平台、學習吧與酷英網</strong>亦支援使用家長或學生的 Google 帳號直接免費登入。</li>' +
+          '<li>縣市點選<strong>「高雄市」</strong>，輸入學校發放的學生帳號密碼即可暢行所有延伸影音與口說練習。</li>' +
+          '<li>若暫時忘記學校 OpenID，<strong>均一、學習吧與酷英網</strong>亦支援 Google 帳號免費登入。</li>' +
         '</ol>' +
       '</div>';
 
@@ -1327,7 +2686,7 @@
         '<div>' +
           '<div class="settings-card">' +
             '<h3>🔍 全台三大書商＆各校版本查詢傳送門</h3>' +
-            '<p class="settings-desc">開學換年級不確定課本版本？點擊下方經過實測驗證的官方入口，30 秒即可查出學校選用版本：</p>' +
+            '<p class="settings-desc">開學換年級不確定課本版本？點擊下方官方入口，30 秒即可查出學校選用版本：</p>' +
             '<div class="portal-list">' + helperBlocks.portalsHtml + '</div>' +
           '</div>' +
           helperBlocks.openIdHtml +
@@ -1363,8 +2722,8 @@
 
     body.innerHTML =
       '<div style="margin-bottom:1.25rem;">' +
-        '<h3 style="margin:0 0 0.3rem;font-size:1rem;">📤 匯出目前雙人學習紀錄（姊姊＆妹妹設定、打卡進度、錯題本）</h3>' +
-        '<p style="margin:0 0 0.5rem;font-size:0.84rem;color:var(--text-secondary);">您可以複製下方備份碼傳到 LINE／Email，或下載 <code>.json</code> 檔案，在女兒的 iPad 或電腦匯入即可無縫同步！</p>' +
+        '<h3 style="margin:0 0 0.3rem;font-size:1rem;">📤 匯出目前雙人學習紀錄（設定、打卡課表、刷題紀錄、錯題資料庫與自訂考卷）</h3>' +
+        '<p style="margin:0 0 0.5rem;font-size:0.84rem;color:var(--text-secondary);">複製下方備份碼傳到 LINE／Email，或下載 <code>.json</code> 檔案，在女兒的 iPad 或電腦匯入即可無縫同步！</p>' +
         '<textarea id="backup-export-textarea" class="backup-textarea" readonly aria-label="匯出備份JSON內容">' + escapeHtml(exportedJson) + '</textarea>' +
         '<div style="display:flex;gap:0.6rem;flex-wrap:wrap;">' +
           '<button type="button" class="btn-primary" data-action="copy-backup-json">📋 一鍵複製備份碼</button>' +
@@ -1405,12 +2764,14 @@
   }
 
   // =========================================================================
-  // 全域重繪協調器
+  // 全域重繪協調器與設定頁儲存輔助
   // =========================================================================
 
   function renderActiveTabContent() {
     if (uiState.activeTab === "explore") {
       renderExplorePanel();
+    } else if (uiState.activeTab === "quiz") {
+      renderQuizPanel();
     } else if (uiState.activeTab === "plan") {
       renderWeeklyPlanPanel();
     } else if (uiState.activeTab === "weak") {
@@ -1428,10 +2789,6 @@
     renderNavBadges();
     renderActiveTabContent();
   }
-
-  // =========================================================================
-  // 設定頁儲存輔助函式
-  // =========================================================================
 
   function collectAndSaveSettingsForm(shouldRegeneratePlan) {
     var profile = window.StudyPlanner.getActiveProfile();
@@ -1477,11 +2834,10 @@
   }
 
   // =========================================================================
-  // 事件委派綁定 (Event Delegation)
+  // 事件委派綁定 (Event Delegation + 測驗鍵盤快捷鍵)
   // =========================================================================
 
   function bindGlobalEvents() {
-    // 點擊事件委派
     document.addEventListener("click", function (e) {
       var target = e.target;
       if (!target || typeof target.closest !== "function") return;
@@ -1498,7 +2854,7 @@
         return;
       }
 
-      // 3. 關閉彈窗（點按鈕或點背景遮罩）
+      // 3. 關閉彈窗
       var closeBtn = target.closest("[data-close-modal]");
       if (closeBtn) {
         closeModal(closeBtn.getAttribute("data-close-modal"));
@@ -1514,21 +2870,194 @@
       if (profileBtn) {
         var nextId = profileBtn.getAttribute("data-switch-profile");
         var switched = window.StudyPlanner.setActiveProfile(nextId);
+        stopQuizTimer();
+        uiState.activeQuiz = null;
         uiState.lastEncouragement = "";
+        uiState.weakFilter.subject = "all";
+        uiState.importer = {
+          subject: "",
+          unitId: "",
+          sourceLabel: "",
+          rawText: "",
+          previewResult: null,
+          lastImportedCount: 0,
+          lastImportedIds: []
+        };
+        if (uiState.quizSubTab === "runner") uiState.quizSubTab = "hub";
         syncFiltersWithProfile(switched, true);
         renderAll();
         showToast("已切換至「" + switched.nickname + "（" + shortenSchoolName(switched.schoolName) + "・" + getGradeShortLabel(switched.grade) + getSemesterShortLabel(switched.semester) + "）」");
         return;
       }
 
-      // 5. 四大主分頁切換
+      // 5. 五大主分頁切換
       var navBtn = target.closest(".nav-tab[data-tab]");
       if (navBtn) {
         switchTab(navBtn.getAttribute("data-tab"));
         return;
       }
 
-      // 6. 分頁①：篩選科目
+      // 6. 線上段考與分析：四大子分頁切換
+      var quizSubBtn = target.closest("[data-quiz-subtab]");
+      if (quizSubBtn) {
+        uiState.quizSubTab = quizSubBtn.getAttribute("data-quiz-subtab");
+        if (uiState.activeTab !== "quiz") {
+          switchTab("quiz");
+        } else {
+          renderQuizPanel();
+        }
+        return;
+      }
+
+      // 7. 依進度分頁：免登入速讀重點卡展開／收合
+      var studyNoteToggle = target.closest("[data-toggle-study-note]");
+      if (studyNoteToggle) {
+        var snUnitId = studyNoteToggle.getAttribute("data-toggle-study-note");
+        uiState.expandedStudyNotes[snUnitId] = !uiState.expandedStudyNotes[snUnitId];
+        renderExploreUnitsList(window.StudyPlanner.getActiveProfile());
+        return;
+      }
+
+      // 8. 依進度分頁：外部延伸平台四步導航展開／收合
+      var extLoopToggle = target.closest("[data-toggle-external-loop]");
+      if (extLoopToggle) {
+        var elUnitId = extLoopToggle.getAttribute("data-toggle-external-loop");
+        uiState.expandedExternalLoops[elUnitId] = !uiState.expandedExternalLoops[elUnitId];
+        renderExploreUnitsList(window.StudyPlanner.getActiveProfile());
+        return;
+      }
+
+      // 9. 一鍵進入指定單元站內刷題
+      var startUnitBtn = target.closest("[data-start-unit-quiz]");
+      if (startUnitBtn) {
+        var uQuizId = startUnitBtn.getAttribute("data-start-unit-quiz");
+        launchQuizSession({ mode: "unit", unitId: uQuizId, limit: 20 });
+        return;
+      }
+
+      // 10. 題庫中心：切換即時詳解／模擬考模式
+      var instantModeBtn = target.closest("[data-set-instant-mode]");
+      if (instantModeBtn) {
+        uiState.quizSettings.instantFeedback = instantModeBtn.getAttribute("data-set-instant-mode") === "true";
+        renderQuizViewContent();
+        return;
+      }
+
+      // 11. 題庫中心：單科開始測驗 / 單科錯題 / 跳轉本科速讀重點
+      var startSubjBtn = target.closest("[data-start-subject-quiz]");
+      if (startSubjBtn) {
+        var sQuiz = startSubjBtn.getAttribute("data-start-subject-quiz");
+        launchQuizSession({ mode: "subject", subject: sQuiz, limit: 15 });
+        return;
+      }
+      var startSubjWrongBtn = target.closest("[data-start-subject-wrong]");
+      if (startSubjWrongBtn) {
+        var swQuiz = startSubjWrongBtn.getAttribute("data-start-subject-wrong");
+        launchQuizSession({ mode: "wrong_review", subject: swQuiz, limit: 20 });
+        return;
+      }
+      var gotoSubjExploreBtn = target.closest("[data-goto-subject-explore]");
+      if (gotoSubjExploreBtn) {
+        uiState.filters.subject = gotoSubjExploreBtn.getAttribute("data-goto-subject-explore");
+        switchTab("explore");
+        return;
+      }
+
+      // 12. 互動網頁測驗室：點擊選項 / 跳題 / 篩選檢討
+      var optBtn = target.closest("[data-select-quiz-opt]");
+      if (optBtn) {
+        submitQuizOption(Number(optBtn.getAttribute("data-select-quiz-opt")));
+        return;
+      }
+      var jumpBtn = target.closest("[data-jump-quiz-q]");
+      if (jumpBtn && uiState.activeQuiz && !uiState.activeQuiz.finished) {
+        uiState.activeQuiz.currentIndex = Number(jumpBtn.getAttribute("data-jump-quiz-q")) || 0;
+        renderQuizPanel();
+        return;
+      }
+      var revFilterBtn = target.closest("[data-review-filter]");
+      if (revFilterBtn && uiState.activeQuiz && uiState.activeQuiz.finished) {
+        uiState.activeQuiz.reviewFilter = revFilterBtn.getAttribute("data-review-filter");
+        renderQuizViewContent();
+        return;
+      }
+
+      // 13. 學習分析：一鍵智慧排入弱點單元至本週計畫
+      var smartPlanBtn = target.closest("[data-smart-plan-unit]");
+      if (smartPlanBtn) {
+        var spUnitId = smartPlanBtn.getAttribute("data-smart-plan-unit");
+        var spProf = window.StudyPlanner.getActiveProfile();
+        var spRes = null;
+        if (typeof window.StudyPlanner.addUnitToWeeklyPlanSmart === "function") {
+          spRes = window.StudyPlanner.addUnitToWeeklyPlanSmart(spProf.id, spUnitId);
+        } else {
+          spRes = window.StudyPlanner.addCustomTaskToPlan(spProf.id, getTodayIndex(), spUnitId, "review");
+        }
+        renderNavBadges();
+        showToast("✅ 已將弱點單元自動排入「" + ((spRes && spRes.dayLabel) || "本週負荷最低日") + "」練習計畫！");
+        return;
+      }
+
+      // 14. 考卷匯入器：刪除單一自訂題目
+      var delCustomBtn = target.closest("[data-delete-custom-q]");
+      if (delCustomBtn && window.QuizEngine && typeof window.QuizEngine.deleteCustomQuestion === "function") {
+        var delId = delCustomBtn.getAttribute("data-delete-custom-q");
+        window.QuizEngine.deleteCustomQuestion(delId);
+        renderNavBadges();
+        renderQuizViewContent();
+        showToast("🗑️ 已移除該自訂題目");
+        return;
+      }
+
+      // 15. 錯題資料庫：科目篩選 / 儲存錯題心得 / 單題重練 / 標記已攻克
+      var weakSubjBtn = target.closest("[data-weak-subj-filter]");
+      if (weakSubjBtn) {
+        uiState.weakFilter.subject = weakSubjBtn.getAttribute("data-weak-subj-filter");
+        renderWeakNotebookPanel();
+        return;
+      }
+      var saveQNoteBtn = target.closest("[data-save-q-note]");
+      if (saveQNoteBtn && window.QuizEngine && typeof window.QuizEngine.saveQuestionNote === "function") {
+        var qnId = saveQNoteBtn.getAttribute("data-save-q-note");
+        var qnInput = document.getElementById("q-note-input-" + qnId);
+        var qnProf = window.StudyPlanner.getActiveProfile();
+        window.QuizEngine.saveQuestionNote(qnProf.id, qnId, qnInput ? qnInput.value.trim() : "");
+        showToast("💾 錯題心得筆記已儲存！");
+        return;
+      }
+      var retrySingleBtn = target.closest("[data-retry-single-wrong]");
+      if (retrySingleBtn && window.QuizEngine) {
+        var rsqId = retrySingleBtn.getAttribute("data-retry-single-wrong");
+        var allQ = window.QuizEngine.getAllQuestions({});
+        var foundQ = allQ.find(function (item) { return item.id === rsqId; });
+        if (foundQ) {
+          launchQuizSession({
+            mode: "wrong_review",
+            title: "🎯 單題錯題精準重練",
+            customQuestionList: [foundQ],
+            instantFeedback: true
+          });
+        }
+        return;
+      }
+      var toggleMasteredBtn = target.closest("[data-toggle-q-mastered]");
+      if (toggleMasteredBtn && window.QuizEngine && typeof window.QuizEngine.markQuestionMastered === "function") {
+        var tmId = toggleMasteredBtn.getAttribute("data-toggle-q-mastered");
+        var nextMastered = toggleMasteredBtn.getAttribute("data-next-mastered") === "true";
+        var tmProf = window.StudyPlanner.getActiveProfile();
+        window.QuizEngine.markQuestionMastered(tmProf.id, tmId, nextMastered);
+        if (nextMastered) {
+          launchConfettiBurst(window.innerWidth * 0.5, window.innerHeight * 0.4);
+          showToast("🎉 太讚了！已標記為「已攻克」！");
+        } else {
+          showToast("↩️ 已重新放回待複習錯題清單");
+        }
+        renderNavBadges();
+        renderWeakNotebookPanel();
+        return;
+      }
+
+      // 16. 分頁①：篩選科目、段考區間、關鍵字
       var subjBtn = target.closest("[data-filter-subject]");
       if (subjBtn) {
         uiState.filters.subject = subjBtn.getAttribute("data-filter-subject");
@@ -1536,7 +3065,6 @@
         return;
       }
 
-      // 7. 分頁①：篩選段考／評量區間
       var examBtn = target.closest("[data-filter-exam]");
       if (examBtn) {
         var chosenExam = examBtn.getAttribute("data-filter-exam");
@@ -1545,11 +3073,11 @@
           var curProf = window.StudyPlanner.getActiveProfile();
           window.StudyPlanner.updateProfile(curProf.id, { currentExamPeriod: chosenExam });
         }
+        renderNavBadges();
         renderExplorePanel();
         return;
       }
 
-      // 8. 點擊單元卡片關鍵字膠囊快速搜尋
       var kwChip = target.closest("[data-search-keyword]");
       if (kwChip) {
         var kw = kwChip.getAttribute("data-search-keyword") || "";
@@ -1562,7 +3090,6 @@
         return;
       }
 
-      // 9. 清除搜尋框
       if (target.closest("#btn-clear-search")) {
         uiState.filters.keyword = "";
         var sIn = document.getElementById("unit-keyword-input");
@@ -1573,7 +3100,6 @@
         return;
       }
 
-      // 10. 展開／收合跨版替補指南
       var fbToggle = target.closest("[data-toggle-fallback]");
       if (fbToggle) {
         var fbUnitId = fbToggle.getAttribute("data-toggle-fallback");
@@ -1582,7 +3108,6 @@
         return;
       }
 
-      // 11. 展開／收合「加入本週計畫」小抽屜
       var addDrawerBtn = target.closest("[data-toggle-add-drawer]");
       if (addDrawerBtn) {
         var uId = addDrawerBtn.getAttribute("data-toggle-add-drawer");
@@ -1591,7 +3116,6 @@
         return;
       }
 
-      // 12. 確認將單元加入本週計畫
       var confirmAddBtn = target.closest("[data-confirm-add-plan]");
       if (confirmAddBtn) {
         var addUnitId = confirmAddBtn.getAttribute("data-confirm-add-plan");
@@ -1611,7 +3135,6 @@
         return;
       }
 
-      // 13. 標記／取消標記待加強單元
       var weakToggleBtn = target.closest("[data-toggle-weak]");
       if (weakToggleBtn) {
         var wUnitId = weakToggleBtn.getAttribute("data-toggle-weak");
@@ -1619,11 +3142,10 @@
         var toggleRes = window.StudyPlanner.toggleWeakUnit(prof.id, wUnitId, "");
         renderNavBadges();
         renderExploreUnitsList(prof);
-        showToast(toggleRes.isWeak ? "🔖 已加入「錯題與待加強本」，排程時將優先複習！" : "已從待加強本移除此單元");
+        showToast(toggleRes.isWeak ? "🔖 已加入「錯題資料庫」，排程時將優先複習！" : "已從待加強單元移除");
         return;
       }
 
-      // 14. 開啟／收合卡片內嵌錯題筆記框
       var openWeakDrawerBtn = target.closest("[data-open-weak-drawer]");
       if (openWeakDrawerBtn) {
         var owId = openWeakDrawerBtn.getAttribute("data-open-weak-drawer");
@@ -1639,7 +3161,6 @@
         return;
       }
 
-      // 15. 卡片內嵌快速錯因標籤與儲存
       var inlineTagBtn = target.closest("[data-append-inline-tag]");
       if (inlineTagBtn) {
         var tagStr = inlineTagBtn.getAttribute("data-append-inline-tag");
@@ -1660,11 +3181,11 @@
         uiState.openWeakNoteDrawers[sUnit] = false;
         renderNavBadges();
         renderExploreUnitsList(aProf);
-        showToast("💾 已標記待加強並儲存錯題心得筆記！");
+        showToast("💾 已標記待加強並儲存單元筆記！");
         return;
       }
 
-      // 16. 分頁②：本週練習計畫打卡勾選（完成時噴發五彩撒花特效！）
+      // 17. 分頁③：本週練習計畫打卡與調整
       var checkTaskBtn = target.closest("[data-toggle-task]");
       if (checkTaskBtn) {
         var btnRect = checkTaskBtn.getBoundingClientRect ? checkTaskBtn.getBoundingClientRect() : null;
@@ -1687,7 +3208,6 @@
         return;
       }
 
-      // 17. 分頁②：從課表移除單一任務
       var rmTaskBtn = target.closest("[data-remove-task]");
       if (rmTaskBtn) {
         var rmId = rmTaskBtn.getAttribute("data-remove-task");
@@ -1699,7 +3219,6 @@
         return;
       }
 
-      // 18. 分頁②：切換優先加強科目膠囊
       var prioPill = target.closest("[data-toggle-priority-subj]");
       if (prioPill) {
         prioPill.classList.toggle("checked");
@@ -1710,7 +3229,7 @@
         return;
       }
 
-      // 19. 分頁③：錯題本操作（快速標籤、儲存筆記、加入今日、移出待加強）
+      // 18. 分頁④：單元錯題本操作
       var appendWeakTagBtn = target.closest("[data-append-weak-tag]");
       if (appendWeakTagBtn) {
         var wTag = appendWeakTagBtn.getAttribute("data-append-weak-tag");
@@ -1727,7 +3246,7 @@
         var swBox = document.getElementById("weak-note-box-" + swUnitId);
         var swProf = window.StudyPlanner.getActiveProfile();
         window.StudyPlanner.updateWeakNote(swProf.id, swUnitId, swBox ? swBox.value.trim() : "");
-        showToast("💾 錯題心得筆記已儲存！");
+        showToast("💾 單元筆記已儲存！");
         return;
       }
       var addWeakTodayBtn = target.closest("[data-add-weak-today]");
@@ -1737,7 +3256,7 @@
         var awRes = window.StudyPlanner.addCustomTaskToPlan(awProf.id, getTodayIndex(), awUnitId, "review");
         renderNavBadges();
         if (awRes && awRes.ok) {
-          showToast("✅ 已將此待加強單元加入今日（" + awRes.dayLabel + "）課表！");
+          showToast("✅ 已將此單元加入今日（" + awRes.dayLabel + "）課表！");
         }
         return;
       }
@@ -1748,11 +3267,11 @@
         window.StudyPlanner.toggleWeakUnit(rwProf.id, rwUnitId, "");
         renderNavBadges();
         renderWeakNotebookPanel();
-        showToast("🎉 太棒了！已將此單元移出待加強本！");
+        showToast("🎉 太棒了！已移出待加強單元！");
         return;
       }
 
-      // 20. 分頁④：快速套用學校預設（左營國中／勝利國小等）
+      // 19. 分頁⑤：快速套用學校預設
       var presetBtn = target.closest("[data-apply-preset]");
       if (presetBtn) {
         var presetId = presetBtn.getAttribute("data-apply-preset");
@@ -1768,19 +3287,18 @@
         return;
       }
 
-      // 21. 通用 data-action 按鈕派發
+      // 20. 通用 data-action 派發
       var actionBtn = target.closest("[data-action]");
       if (actionBtn) {
         handleActionClick(actionBtn.getAttribute("data-action"));
       }
     });
 
-    // Change 事件委派（快速切換單科版本、設定頁切換年級動態刷新科目選單、匯入 JSON 檔案、自動儲存筆記）
+    // Change 事件委派
     document.addEventListener("change", function (e) {
       var target = e.target;
       if (!target) return;
 
-      // 首頁橫幅：單科出版社版本即時快速下拉切換
       if (target.matches("select[data-quick-subject]")) {
         var subjId = target.getAttribute("data-quick-subject");
         var newPubId = target.value;
@@ -1793,7 +3311,35 @@
         return;
       }
 
-      // 設定頁：切換年級時，動態重繪對應學制段考選項與適用科目清單（例如小一/小二顯示生活課程）
+      if (target.id === "chk-show-mastered") {
+        uiState.weakFilter.includeMastered = Boolean(target.checked);
+        renderWeakNotebookPanel();
+        return;
+      }
+
+      // 匯入器科目／單元／來源變更
+      if (target.id === "imp-subject") {
+        uiState.importer.subject = target.value;
+        uiState.importer.unitId = "";
+        var impProf = window.StudyPlanner.getActiveProfile();
+        ensureImporterDefaults(impProf);
+        if (uiState.importer.rawText.trim()) runImporterPreview(impProf);
+        renderQuizViewContent();
+        return;
+      }
+      if (target.id === "imp-unit") {
+        uiState.importer.unitId = target.value;
+        if (uiState.importer.rawText.trim()) {
+          runImporterPreview(window.StudyPlanner.getActiveProfile());
+          renderQuizViewContent();
+        }
+        return;
+      }
+      if (target.id === "imp-source") {
+        uiState.importer.sourceLabel = target.value.trim();
+        return;
+      }
+
       if (target.id === "set-grade") {
         var curProf = window.StudyPlanner.getActiveProfile();
         var chosenGrade = Number(target.value);
@@ -1816,7 +3362,6 @@
         return;
       }
 
-      // 錯題本 textarea 失焦自動儲存
       if (target.matches("textarea[data-weak-note-input]")) {
         var unitId = target.getAttribute("data-weak-note-input");
         var activeP = window.StudyPlanner.getActiveProfile();
@@ -1824,7 +3369,6 @@
         return;
       }
 
-      // 備份彈窗：選擇 .json 檔案上傳匯入
       if (target.id === "backup-file-input" && target.files && target.files[0]) {
         var file = target.files[0];
         var reader = new FileReader();
@@ -1835,7 +3379,7 @@
             closeModal("modal-backup");
             syncFiltersWithProfile(impRes.activeProfile, true);
             renderAll();
-            showToast("✅ 備份檔案匯入成功！雙人進度已完整同步。");
+            showToast("✅ 備份檔案匯入成功！雙人進度與錯題資料庫已完整同步。");
           } else {
             showToast("⚠️ " + ((impRes && impRes.error) || "檔案格式無效"));
           }
@@ -1844,24 +3388,82 @@
       }
     });
 
-    // 即時關鍵字搜尋輸入
-    var searchInput = document.getElementById("unit-keyword-input");
-    if (searchInput) {
-      searchInput.addEventListener("input", function () {
-        var val = searchInput.value || "";
+    // 即時輸入事件（搜尋框與匯入器文字框同步）
+    document.addEventListener("input", function (e) {
+      var target = e.target;
+      if (!target) return;
+
+      if (target.id === "unit-keyword-input") {
+        var val = target.value || "";
         uiState.filters.keyword = val;
         var clearBtn = document.getElementById("btn-clear-search");
         if (clearBtn) clearBtn.classList.toggle("hidden", !val.trim());
         renderExploreFilters(window.StudyPlanner.getActiveProfile());
         renderExploreUnitsList(window.StudyPlanner.getActiveProfile());
-      });
-    }
+        return;
+      }
 
-    // ESC 關閉彈窗
+      if (target.id === "importer-raw-textarea") {
+        uiState.importer.rawText = target.value || "";
+        return;
+      }
+
+      if (target.id === "imp-source") {
+        uiState.importer.sourceLabel = target.value || "";
+      }
+    });
+
+    // 鍵盤事件：ESC 關彈窗 ＋ 測驗室 1-4 / A-D / Enter / 左右鍵
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         closeModal("modal-lookup");
         closeModal("modal-backup");
+        return;
+      }
+
+      var aq = uiState.activeQuiz;
+      if (uiState.activeTab !== "quiz" || uiState.quizSubTab !== "runner" || !aq || aq.finished) {
+        return;
+      }
+
+      var activeTag = document.activeElement ? document.activeElement.tagName : "";
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") {
+        return;
+      }
+
+      var k = (e.key || "").toLowerCase();
+      var optMap = { "1": 0, "a": 0, "2": 1, "b": 1, "3": 2, "c": 2, "4": 3, "d": 3 };
+      if (Object.prototype.hasOwnProperty.call(optMap, k)) {
+        e.preventDefault();
+        submitQuizOption(optMap[k]);
+        return;
+      }
+
+      if (e.key === "ArrowLeft" && aq.currentIndex > 0) {
+        e.preventDefault();
+        aq.currentIndex--;
+        renderQuizPanel();
+        return;
+      }
+
+      if (e.key === "ArrowRight" && aq.currentIndex < aq.questions.length - 1) {
+        e.preventDefault();
+        aq.currentIndex++;
+        renderQuizPanel();
+        return;
+      }
+
+      if (e.key === "Enter") {
+        var curQ = aq.questions[aq.currentIndex];
+        var hasAns = curQ && Object.prototype.hasOwnProperty.call(aq.answersMap, curQ.id);
+        if (!hasAns) return;
+        e.preventDefault();
+        if (aq.currentIndex < aq.questions.length - 1) {
+          aq.currentIndex++;
+          renderQuizPanel();
+        } else {
+          finishActiveQuiz();
+        }
       }
     });
   }
@@ -1884,6 +3486,158 @@
       return;
     }
 
+    if (action === "goto-weak") {
+      switchTab("weak");
+      return;
+    }
+
+    if (action === "goto-quiz-hub") {
+      uiState.quizSubTab = "hub";
+      switchTab("quiz");
+      return;
+    }
+
+    // 直接開刷本階段段考題（15題全科模擬考）
+    if (action === "quick-start-stage-exam" || action === "start-full-exam") {
+      launchQuizSession({ mode: "full_exam", limit: 15 });
+      return;
+    }
+
+    // 專屬錯題特訓
+    if (action === "start-wrong-review") {
+      launchQuizSession({ mode: "wrong_review", limit: 20, instantFeedback: true });
+      return;
+    }
+
+    // 測驗室控制
+    if (action === "quiz-prev-q" && uiState.activeQuiz && uiState.activeQuiz.currentIndex > 0) {
+      uiState.activeQuiz.currentIndex--;
+      renderQuizPanel();
+      return;
+    }
+
+    if (action === "quiz-next-q" && uiState.activeQuiz && uiState.activeQuiz.currentIndex < uiState.activeQuiz.questions.length - 1) {
+      uiState.activeQuiz.currentIndex++;
+      renderQuizPanel();
+      return;
+    }
+
+    if (action === "quiz-finish") {
+      finishActiveQuiz();
+      return;
+    }
+
+    if (action === "exit-quiz-runner") {
+      stopQuizTimer();
+      uiState.activeQuiz = null;
+      uiState.quizSubTab = "hub";
+      renderQuizPanel();
+      return;
+    }
+
+    if (action === "retry-session-wrong" && uiState.activeQuiz && uiState.activeQuiz.report) {
+      var wrongs = uiState.activeQuiz.report.wrongQuestions || [];
+      var qList = wrongs.map(function (w) { return w && w.question ? w.question : w; }).filter(Boolean);
+      if (qList.length > 0) {
+        launchQuizSession({
+          mode: "wrong_review",
+          title: "🔥 本次錯題立即重練（" + qList.length + " 題）",
+          customQuestionList: qList,
+          instantFeedback: true
+        });
+      }
+      return;
+    }
+
+    // 考卷匯入器動作
+    if (action === "load-sample-exam") {
+      if (!window.ExamImporter || typeof window.ExamImporter.getSampleText !== "function") {
+        showToast("⚠️ 示範考卷載入器尚未就緒");
+        return;
+      }
+      uiState.importer.rawText = window.ExamImporter.getSampleText(profile.stage);
+      uiState.importer.lastImportedCount = 0;
+      runImporterPreview(profile);
+      renderQuizViewContent();
+      showToast("✨ 已載入「" + (profile.stage === "es" ? "勝利國小" : "左營國中") + "」示範考卷並自動解析預覽！");
+      return;
+    }
+
+    if (action === "parse-exam-preview") {
+      var rawEl = document.getElementById("importer-raw-textarea");
+      var srcEl = document.getElementById("imp-source");
+      if (rawEl) uiState.importer.rawText = rawEl.value || "";
+      if (srcEl) uiState.importer.sourceLabel = srcEl.value.trim();
+      var parsed = runImporterPreview(profile);
+      renderQuizViewContent();
+      if (parsed && parsed.questions && parsed.questions.length > 0) {
+        showToast("🔍 成功解析出 " + parsed.questions.length + " 題選擇題，請確認右側預覽後寫入題庫！");
+      } else {
+        showToast("⚠️ 無法解析題目，請點選「✨ 載入示範考卷」參考格式！");
+      }
+      return;
+    }
+
+    if (action === "clear-importer") {
+      uiState.importer.rawText = "";
+      uiState.importer.previewResult = null;
+      uiState.importer.lastImportedCount = 0;
+      renderQuizViewContent();
+      return;
+    }
+
+    if (action === "commit-imported-questions") {
+      if (!window.QuizEngine || typeof window.QuizEngine.importCustomQuestions !== "function") {
+        showToast("⚠️ 題庫引擎尚未就緒");
+        return;
+      }
+      var previewRes = uiState.importer.previewResult;
+      if (!previewRes || !Array.isArray(previewRes.questions) || previewRes.questions.length === 0) {
+        showToast("⚠️ 請先解析考卷文字再寫入題庫");
+        return;
+      }
+      var impResult = window.QuizEngine.importCustomQuestions(profile.id, previewRes.questions);
+      var added = (impResult && typeof impResult.addedCount === "number") ? impResult.addedCount : previewRes.questions.length;
+      uiState.importer.lastImportedCount = added;
+      uiState.importer.lastImportedIds = previewRes.questions.map(function (q) { return q.id; });
+      uiState.importer.rawText = "";
+      uiState.importer.previewResult = null;
+      renderNavBadges();
+      renderQuizViewContent();
+      launchConfettiBurst(window.innerWidth * 0.5, window.innerHeight * 0.35);
+      showToast("💾 成功寫入 " + added + " 題自訂考題！現在即可開考！");
+      return;
+    }
+
+    if (action === "start-last-imported" && window.QuizEngine) {
+      var ids = uiState.importer.lastImportedIds || [];
+      var allQs = window.QuizEngine.getAllQuestions({});
+      var matched = allQs.filter(function (q) { return ids.indexOf(q.id) !== -1; });
+      if (matched.length > 0) {
+        launchQuizSession({
+          mode: "unit",
+          title: "✨ 剛匯入的自訂考卷測驗",
+          customQuestionList: matched,
+          instantFeedback: uiState.quizSettings.instantFeedback
+        });
+      }
+      return;
+    }
+
+    if (action === "start-all-custom-quiz" && window.QuizEngine) {
+      var allStageQs = window.QuizEngine.getAllQuestions({ stage: profile.stage, grade: profile.grade });
+      var customList = allStageQs.filter(function (q) { return Boolean(q.isCustom) || String(q.id || "").indexOf("custom-") === 0; });
+      if (customList.length > 0) {
+        launchQuizSession({
+          mode: "subject",
+          title: "🗂️ 自訂匯入題庫總測驗",
+          customQuestionList: customList,
+          instantFeedback: uiState.quizSettings.instantFeedback
+        });
+      }
+      return;
+    }
+
     if (action === "reset-explore-filters") {
       uiState.filters.subject = "all";
       uiState.filters.examPeriod = "all";
@@ -1896,7 +3650,6 @@
       return;
     }
 
-    // 一鍵體驗「無對應版本」跨版對照推薦
     if (action === "trigger-fallback-demo") {
       var subjects = window.StudyPlanner.getSubjectsForProfile(profile);
       var targetSubj = uiState.filters.subject !== "all"
@@ -1928,7 +3681,6 @@
       return;
     }
 
-    // 分頁②：智慧重排本週計畫
     if (action === "regenerate-weekly-plan") {
       var examSel = document.getElementById("plan-cfg-exam");
       var wdSel = document.getElementById("plan-cfg-weekday");
@@ -1962,7 +3714,6 @@
       return;
     }
 
-    // 分頁③：將錯題本優先排入本週計畫
     if (action === "prioritize-weak-to-plan") {
       window.StudyPlanner.generateWeeklyPlan(profile.id, {
         examPeriod: profile.currentExamPeriod
@@ -1990,12 +3741,11 @@
         window.StudyPlanner.updateWeakNote(profile.id, sampleUnits[0].id, sampleNote);
         renderNavBadges();
         renderWeakNotebookPanel();
-        showToast("💡 已加入一筆示範錯題筆記，您可隨時編輯或移除！");
+        showToast("💡 已加入一筆示範單元筆記，您可隨時編輯或移除！");
       }
       return;
     }
 
-    // 分頁④：儲存設定
     if (action === "save-settings-and-explore") {
       var saved1 = collectAndSaveSettingsForm(false);
       renderAll();
@@ -2012,7 +3762,6 @@
       return;
     }
 
-    // 備份彈窗操作
     if (action === "copy-backup-json") {
       var expArea = document.getElementById("backup-export-textarea");
       if (!expArea) return;
@@ -2057,7 +3806,7 @@
         closeModal("modal-backup");
         syncFiltersWithProfile(result.activeProfile, true);
         renderAll();
-        showToast("✅ 學習資料匯入成功！");
+        showToast("✅ 學習資料與錯題資料庫匯入成功！");
       } else {
         showToast("⚠️ " + ((result && result.error) || "匯入失敗，請檢查 JSON 格式"));
       }
@@ -2073,8 +3822,10 @@
         }
         return;
       }
+      stopQuizTimer();
       var resetRes = window.StudyPlanner.resetDefaultData();
       uiState.confirmResetPending = false;
+      uiState.activeQuiz = null;
       uiState.fallbackDemoBackup = {};
       uiState.lastEncouragement = "";
       closeModal("modal-backup");
@@ -2092,6 +3843,10 @@
     initColorMode();
     renderHeaderSeasonHint();
 
+    if (window.QuizEngine && typeof window.QuizEngine.init === "function") {
+      window.QuizEngine.init();
+    }
+
     if (!window.StudyPlanner) {
       console.error("StudyPlanner 尚未載入，請確認 js/planner.js 路徑正確。");
       return;
@@ -2099,7 +3854,6 @@
 
     var initResult = window.StudyPlanner.init();
 
-    // 若先前在課綱尚未載入前曾初始化過空課表，當 CURRICULUM_DATA 就緒後自動補齊初始本週計畫
     if (window.CURRICULUM_DATA && Array.isArray(window.CURRICULUM_DATA.units) && window.CURRICULUM_DATA.units.length > 0) {
       var allProfs = window.StudyPlanner.getProfiles();
       for (var i = 0; i < allProfs.length; i++) {

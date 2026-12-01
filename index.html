@@ -58,34 +58,44 @@
     </div>
   </header>
 
-  <!-- 四大核心互動分頁導覽列（桌面置頂／手機底部固定） -->
+  <!-- 五大核心互動分頁導覽列（桌面置頂／手機底部固定） -->
   <nav class="main-nav" aria-label="主要功能分頁">
     <div class="main-nav-inner" role="tablist">
       <button type="button" class="nav-tab active" data-tab="explore" role="tab" aria-selected="true" aria-controls="panel-explore">
         <span class="nav-tab-icon" aria-hidden="true">🗺️</span>
-        <span>依進度找資源</span>
+        <span class="nav-label-full">依進度找資源</span>
+        <span class="nav-label-short">找資源</span>
         <span id="nav-badge-units" class="nav-badge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="quiz" role="tab" aria-selected="false" aria-controls="panel-quiz">
+        <span class="nav-tab-icon" aria-hidden="true">📝</span>
+        <span class="nav-label-full">線上段考與分析</span>
+        <span class="nav-label-short">線上段考</span>
+        <span id="nav-badge-quiz" class="nav-badge">0</span>
       </button>
       <button type="button" class="nav-tab" data-tab="plan" role="tab" aria-selected="false" aria-controls="panel-plan">
         <span class="nav-tab-icon" aria-hidden="true">🏆</span>
-        <span>本週練習計畫</span>
+        <span class="nav-label-full">本週練習計畫</span>
+        <span class="nav-label-short">本週計畫</span>
         <span id="nav-badge-plan" class="nav-badge">0/0</span>
       </button>
       <button type="button" class="nav-tab" data-tab="weak" role="tab" aria-selected="false" aria-controls="panel-weak">
         <span class="nav-tab-icon" aria-hidden="true">⚡</span>
-        <span>錯題與待加強本</span>
+        <span class="nav-label-full">錯題資料庫</span>
+        <span class="nav-label-short">錯題庫</span>
         <span id="nav-badge-weak" class="nav-badge">0</span>
       </button>
       <button type="button" class="nav-tab" data-tab="settings" role="tab" aria-selected="false" aria-controls="panel-settings">
         <span class="nav-tab-icon" aria-hidden="true">🎨</span>
-        <span>學校＆版本設定</span>
+        <span class="nav-label-full">學校＆版本</span>
+        <span class="nav-label-short">學校版本</span>
       </button>
     </div>
   </nav>
 
   <!-- 主內容區 -->
   <main class="app-main">
-    <!-- ① 📍 依進度找資源 -->
+    <!-- ① 🗺️ 依進度找資源 -->
     <section id="panel-explore" class="tab-panel" role="tabpanel">
       <div id="profile-summary-banner" class="profile-banner"></div>
 
@@ -111,20 +121,26 @@
       <div id="units-list-container" class="units-grid"></div>
     </section>
 
-    <!-- ② 📅 本週練習計畫 -->
+    <!-- ② 📝 線上段考與分析 -->
+    <section id="panel-quiz" class="tab-panel hidden" role="tabpanel">
+      <div id="quiz-subnav-bar" class="quiz-subnav-bar" role="tablist" aria-label="線上段考與分析子功能"></div>
+      <div id="quiz-view-container"></div>
+    </section>
+
+    <!-- ③ 🏆 本週練習計畫 -->
     <section id="panel-plan" class="tab-panel hidden" role="tabpanel">
       <div id="plan-hero-container"></div>
       <div id="plan-config-container"></div>
       <div id="week-days-container" class="week-days-grid"></div>
     </section>
 
-    <!-- ③ 🔖 錯題與待加強本 -->
+    <!-- ④ ⚡ 錯題資料庫 -->
     <section id="panel-weak" class="tab-panel hidden" role="tabpanel">
       <div id="weak-header-container"></div>
       <div id="weak-list-container"></div>
     </section>
 
-    <!-- ④ ⚙️ 學校＆各科版本設定 -->
+    <!-- ⑤ 🎨 學校＆各科版本設定 -->
     <section id="panel-settings" class="tab-panel hidden" role="tabpanel">
       <div id="settings-main-container"></div>
     </section>
@@ -155,10 +171,15 @@
   <!-- 即時回饋 Toast 容器 -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- 零建置標準依序載入：課綱資料 ➔ 平台資源庫 ➔ 智慧排程引擎 ➔ 互動介面組裝 -->
+  <!-- 零建置標準依序載入：課綱資料 ➔ 平台資源庫 ➔ 國中小段考題庫與自訂庫 ➔ 考卷匯入器 ➔ 智慧排程引擎 ➔ 站內刷題與錯題資料庫引擎 ➔ 互動介面組裝 -->
   <script src="data/curriculum.js"></script>
   <script src="data/resources.js"></script>
+  <script src="data/exam_bank_jh.js"></script>
+  <script src="data/exam_bank_es.js"></script>
+  <script src="data/exam_bank_custom.js"></script>
+  <script src="js/exam_importer.js"></script>
   <script src="js/planner.js"></script>
+  <script src="js/quiz_engine.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
