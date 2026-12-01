@@ -18,6 +18,7 @@
   "use strict";
 
   var THEME_STORAGE_KEY = "k12_study_theme_mode";
+  var SITE_DEPLOY_URL = "https://snake3210.github.io/kh-sisters-study-nav/";
 
   var DEFAULT_COUNTIES = [
     "高雄市", "臺北市", "新北市", "桃園市", "臺中市", "臺南市",
@@ -3084,6 +3085,11 @@
       '</div>';
   }
 
+  function openQrModal() {
+    var modal = document.getElementById("modal-qr");
+    if (modal) modal.classList.remove("hidden");
+  }
+
   function closeModal(modalId) {
     var modal = document.getElementById(modalId);
     if (modal) modal.classList.add("hidden");
@@ -3194,7 +3200,11 @@
         return;
       }
 
-      // 2. 開啟跨裝置備份彈窗
+      // 2. 開啟跨裝置備份彈窗與 QR 分享彈窗
+      if (target.closest("#btn-open-qr")) {
+        openQrModal();
+        return;
+      }
       if (target.closest("#btn-open-backup")) {
         openBackupModal();
         return;
@@ -3805,6 +3815,7 @@
         closeModal("modal-lookup");
         closeModal("modal-backup");
         closeModal("modal-scope");
+        closeModal("modal-qr");
         return;
       }
 
@@ -3865,6 +3876,80 @@
 
     if (action === "open-scope-modal") {
       openScopeModal();
+      return;
+    }
+
+    if (action === "open-qr-modal") {
+      openQrModal();
+      return;
+    }
+
+    if (action === "copy-site-url") {
+      var copyFallback = function () {
+        var ta = document.createElement("textarea");
+        ta.value = SITE_DEPLOY_URL;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("📋 已複製部署網址至剪貼簿！");
+        } catch (err) {
+          showToast("⚠️ 無法自動複製，請手動複製網址");
+        }
+        document.body.removeChild(ta);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(SITE_DEPLOY_URL).then(function () {
+          showToast("📋 已複製部署網址至剪貼簿！");
+        }).catch(copyFallback);
+      } else {
+        copyFallback();
+      }
+      return;
+    }
+
+    if (action === "download-qr-png") {
+      var svgEl = document.getElementById("site-qr-svg");
+      if (!svgEl) return;
+      var svgStr = (typeof XMLSerializer !== "undefined")
+        ? new XMLSerializer().serializeToString(svgEl)
+        : svgEl.outerHTML;
+      var svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      var svgUrl = URL.createObjectURL(svgBlob);
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        var ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, 512, 512);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, 0, 0, 512, 512);
+          canvas.toBlob(function (pngBlob) {
+            if (!pngBlob) return;
+            var pngUrl = URL.createObjectURL(pngBlob);
+            var a = document.createElement("a");
+            a.href = pngUrl;
+            a.download = "kh-sisters-study-nav-qrcode.png";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(pngUrl); }, 500);
+            showToast("⬇️ 已下載網站 QR Code 圖檔！");
+          }, "image/png");
+        }
+        URL.revokeObjectURL(svgUrl);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(svgUrl);
+        showToast("⚠️ 無法匯出 PNG，請直接於畫面上掃描 QR Code");
+      };
+      img.src = svgUrl;
       return;
     }
 
